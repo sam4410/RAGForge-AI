@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Environment & secrets (never commit credentials or local runtime state)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Node / Next.js (RF-010B)
+web/node_modules/
+web/.next/
+web/out/
+
+# Local project scratch / OS artifacts
+.DS_Store
+Thumbs.db
+*.log

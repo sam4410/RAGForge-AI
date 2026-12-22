@@ -1,0 +1,88 @@
+[build-system]
+requires = ["hatchling>=1.25.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ragforge"
+version = "0.1.0"
+description = "RAGForge AI — Guided enterprise RAG architecture intelligence, blueprint generation, and lifecycle engineering."
+readme = "README.md"
+requires-python = ">=3.12"
+authors = [{ name = "Manoj Sharma" }]
+keywords = [
+  "rag",
+  "enterprise-rag",
+  "solution-architecture",
+  "decision-engine",
+  "claude-code",
+  "antigravity",
+]
+dependencies = [
+  "pydantic>=2.10.0,<3.0.0",
+  "pydantic-settings>=2.7.0,<3.0.0",
+  "pyyaml>=6.0.2,<7.0.0",
+  "jsonschema>=4.23.0,<5.0.0",
+  "typer>=0.15.0,<1.0.0",
+  "rich>=13.9.0,<15.0.0",
+]
+
+[project.scripts]
+ragforge = "ragforge.cli.app:main"
+rf = "ragforge.cli.app:main"
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3.0",
+  "pytest-cov>=6.0.0",
+  "ruff>=0.9.0",
+  "mypy>=1.14.0",
+  "types-PyYAML>=6.0.12.20240917",
+  "types-jsonschema>=4.23.0.20240813",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ragforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = ["-v", "--strict-markers", "--tb=short"]
+markers = [
+  "live: opt-in tests calling live external LLM or service APIs",
+  "benchmark: end-to-end architecture recommendation benchmark scenarios",
+  "security: security, ACL, tenant-isolation, and prompt-injection tests",
+]
+
+[tool.coverage.run]
+source = ["src/ragforge"]
+omit = ["*/tests/*", "*/__pycache__/*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "F",    # pyflakes
+  "I",    # isort
+  "UP",   # pyupgrade
+  "B",    # flake8-bugbear
+  "S602", # subprocess-popen-with-shell-equals-true
+  "S604", # call-with-shell-equals-true
+  "S605", # start-process-with-a-shell
+]
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/ragforge/cli/*.py" = ["B008"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+files = ["src", "tests"]
+mypy_path = ["src"]

@@ -1,0 +1,27 @@
+# RAGForge AI
+
+**Problem-first, deterministic, architecture-led engineering framework for enterprise Retrieval-Augmented Generation (RAG) applications.**
+
+RAGForge AI guides architects and engineers from an informal business problem through structured discovery, risk assessment, non-RAG feasibility checks, composable multi-dimensional RAG architecture selection, explicit human approvals, and versioned solution blueprints—delivered across a **Python CLI**, **React/Next.js Web Form UI**, and **Claude Code / Antigravity plugins**.
+
+## Current Milestone Status
+
+- `RF-001` Repository assessment, gap analysis, and locked ADRs (`ADR-001`–`ADR-007`) — **Completed**
+- `RF-002` Project foundation, CI checks, typed configuration, and ADRs — **In Progress**
+
+## Local Development Setup
+
+Requires Python `>=3.12` and [`uv`](https://docs.astral.sh/uv/).
+
+```bash
+uv sync
+uv run ruff check src tests
+uv run mypy src tests
+uv run pytest
+uv run ragforge version
+uv run ragforge doctor
+```
+
+## Architecture Decision Records
+
+See [docs/adr/README.md](docs/adr/README.md) for all approved product and architecture decisions (`ADR-001`–`ADR-007`).
