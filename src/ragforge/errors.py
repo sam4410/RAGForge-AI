@@ -54,3 +54,17 @@ class ApprovalRequiredError(RAGForgeError):
 
     def __init__(self, message: str, *, details: dict[str, Any] | None = None) -> None:
         super().__init__(message, code="APPROVAL_REQUIRED", details=details)
+
+
+class ConcurrencyConflictError(RAGForgeError):
+    """Raised when an optimistic-locking revision_etag check fails on write."""
+
+    def __init__(self, message: str, *, details: dict[str, Any] | None = None) -> None:
+        super().__init__(message, code="CONCURRENCY_CONFLICT", details=details)
+
+
+class ImmutableArtifactError(RAGForgeError):
+    """Raised when attempting to overwrite an immutable approved snapshot."""
+
+    def __init__(self, message: str, *, details: dict[str, Any] | None = None) -> None:
+        super().__init__(message, code="IMMUTABLE_ARTIFACT", details=details)

@@ -1,0 +1,568 @@
+questionnaire_version: "1.0.0"
+questions:
+  # Section A — Business problem and intended outcome
+  - question_id: "A1"
+    section: "A"
+    prompt: "What business problem are you trying to solve, and what decision or workflow should improve?"
+    help_text: "Describe the outcome in plain business language without assuming RAG."
+    input_type: "textarea"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "business_objective"
+    is_core: true
+
+  - question_id: "A2"
+    section: "A"
+    prompt: "Who are the primary users or personas who will ask questions?"
+    help_text: "Provide one or more roles (e.g., HR Partner, Clinical Researcher, Backend Engineer)."
+    input_type: "structured_list"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "personas"
+    is_core: true
+
+  - question_id: "A3"
+    section: "A"
+    prompt: "Provide 5–10 representative questions users will ask."
+    help_text: "Real questions reveal whether retrieval, SQL, or synthesis is actually needed."
+    input_type: "structured_list"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "representative_queries"
+    is_core: true
+
+  - question_id: "A4"
+    section: "A"
+    prompt: "Provide examples of acceptable answers (and required supporting evidence) for those questions."
+    help_text: "Include what a trustworthy answer looks like."
+    input_type: "structured_list"
+    required: false
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "expected_answers"
+    is_core: false
+
+  - question_id: "A5"
+    section: "A"
+    prompt: "Could standard keyword search, SQL queries, business rules, or an existing tool solve this without RAG?"
+    help_text: "Explain which non-RAG alternatives were considered and why they are or are not sufficient."
+    input_type: "single_select"
+    allowed_values:
+      - "rag_needed"
+      - "non_rag_sufficient"
+      - "hybrid_with_existing_tool"
+      - "unsure_needs_analysis"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "non_rag_alternatives"
+    is_core: true
+
+  # Section B — Data sources and characteristics
+  - question_id: "B1"
+    section: "B"
+    prompt: "Which data sources are in scope?"
+    help_text: "Select all source types containing the knowledge needed to answer user questions."
+    input_type: "multi_select"
+    allowed_values:
+      - "pdf"
+      - "docx"
+      - "txt"
+      - "markdown"
+      - "confluence"
+      - "sharepoint"
+      - "notion"
+      - "jira"
+      - "azure_devops"
+      - "postgresql"
+      - "sql_server"
+      - "mysql"
+      - "mongodb"
+      - "dynamodb"
+      - "github"
+      - "gitlab"
+      - "azure_blob"
+      - "amazon_s3"
+      - "rest_api"
+      - "graphql_api"
+      - "images"
+      - "scans"
+      - "audio"
+      - "video"
+      - "other"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "source_categories"
+    is_core: true
+
+  - question_id: "B2"
+    section: "B"
+    prompt: "Which content modalities carry important meaning in those sources?"
+    help_text: "Include tables, charts, scanned pages, code, or audio/video if answers depend on them."
+    input_type: "multi_select"
+    allowed_values:
+      - "text"
+      - "tables"
+      - "charts"
+      - "images"
+      - "scanned_pdf"
+      - "code"
+      - "structured_records"
+      - "audio"
+      - "video"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "modalities"
+    is_core: true
+
+  - question_id: "B3"
+    section: "B"
+    prompt: "How frequently do the source documents or records change?"
+    help_text: "Drives ingestion scheduling, incremental updates, and freshness feasibility."
+    input_type: "single_select"
+    allowed_values:
+      - "static"
+      - "scheduled_batch"
+      - "incremental"
+      - "event_driven"
+      - "real_time"
+      - "unknown"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "update_frequency"
+    is_core: true
+
+  - question_id: "B4"
+    section: "B"
+    prompt: "Do source documents carry version history, effective dates, or authoritative metadata?"
+    help_text: "Helps determine temporal/version-aware retrieval and deduplication."
+    input_type: "boolean"
+    required: false
+    allow_unknown: true
+    allow_not_applicable: true
+    target_requirement_field: "source_versioned"
+    is_core: false
+
+  # Conditional B branches (Sec 3.2.3)
+  - question_id: "B_PDF_1"
+    section: "B"
+    prompt: "Do your PDFs or scans require OCR, complex table/chart extraction, or page/section citation coordinates?"
+    help_text: "Triggered because PDF or scanned documents were selected."
+    input_type: "multi_select"
+    allowed_values:
+      - "ocr_required"
+      - "complex_tables"
+      - "embedded_charts"
+      - "multi_column_layout"
+      - "page_coordinate_citations"
+      - "plain_native_text_only"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B1 includes pdf or B1 includes scans"
+    target_requirement_field: "pdf_document_intelligence"
+    is_core: false
+
+  - question_id: "B_JIRA_CONF_1"
+    section: "B"
+    prompt: "How must Jira issues and Confluence pages be linked (issue-to-page references, cross-source permissions, freshness)?"
+    help_text: "Triggered because both Jira and Confluence are in scope."
+    input_type: "multi_select"
+    allowed_values:
+      - "issue_to_page_links"
+      - "cross_source_identity_acl"
+      - "near_real_time_sync"
+      - "linked_evidence_citations"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B1 includes jira and B1 includes confluence"
+    target_requirement_field: "jira_confluence_linking"
+    is_core: false
+
+  - question_id: "B_SQL_1"
+    section: "B"
+    prompt: "For SQL/NoSQL sources, do questions need live transactional records, numerical aggregations, read-only permissions, and schema validation?"
+    help_text: "Triggered because structured database sources were selected."
+    input_type: "multi_select"
+    allowed_values:
+      - "exact_record_lookup"
+      - "numerical_aggregations"
+      - "live_transactional_truth"
+      - "read_only_db_role_required"
+      - "strict_sql_validation_required"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B1 includes postgresql or B1 includes sql_server or B1 includes mysql or B1 includes mongodb or B1 includes dynamodb"
+    target_requirement_field: "structured_data_requirements"
+    is_core: false
+
+  - question_id: "B_CODE_1"
+    section: "B"
+    prompt: "For code repositories, must retrieval understand symbols, branches/tags, API definitions, and repository permissions?"
+    help_text: "Triggered because GitHub or GitLab sources were selected."
+    input_type: "multi_select"
+    allowed_values:
+      - "symbol_aware_chunking"
+      - "branch_and_version_awareness"
+      - "api_spec_cross_linking"
+      - "repo_permission_enforcement"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B1 includes github or B1 includes gitlab"
+    target_requirement_field: "code_repository_requirements"
+    is_core: false
+
+  - question_id: "B_MULTI_1"
+    section: "B"
+    prompt: "For multimodal content (images, charts, audio, video), which segments carry answer-critical meaning and require timestamps or visual provenance?"
+    help_text: "Triggered because multimodal sources or charts were selected."
+    input_type: "multi_select"
+    allowed_values:
+      - "diagrams_and_charts"
+      - "screenshots_or_photos"
+      - "audio_transcript_timestamps"
+      - "video_frame_provenance"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B1 includes images or B1 includes audio or B1 includes video or B2 includes charts"
+    target_requirement_field: "multimodal_provenance_requirements"
+    is_core: false
+
+  # Section C — Query and reasoning complexity
+  - question_id: "C1"
+    section: "C"
+    prompt: "Which query and reasoning patterns must the system handle?"
+    help_text: "Select all patterns present in your representative queries."
+    input_type: "multi_select"
+    allowed_values:
+      - "factual_lookup"
+      - "semantic_search"
+      - "exact_identifier_lookup"
+      - "comparison"
+      - "multi_document_synthesis"
+      - "multi_hop_entity_reasoning"
+      - "numerical_aggregation"
+      - "cross_repository_queries"
+      - "conversational_followups"
+      - "visual_interpretation"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "query_taxonomy"
+    is_core: true
+
+  - question_id: "C2"
+    section: "C"
+    prompt: "Provide examples of unanswerable or out-of-scope questions where the system must abstain."
+    help_text: "Negative examples prevent hallucinated answers and seed evaluation datasets."
+    input_type: "structured_list"
+    required: false
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "negative_query_examples"
+    is_core: false
+
+  # Section D — Answer quality and reliability
+  - question_id: "D1"
+    section: "D"
+    prompt: "Must every factual claim include verifiable source citations?"
+    help_text: "Citations require preserving document IDs and page/section references through retrieval."
+    input_type: "boolean"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "mandatory_citations"
+    is_core: true
+
+  - question_id: "D2"
+    section: "D"
+    prompt: "Is safe abstention mandatory when supporting evidence is missing or conflicting?"
+    help_text: "Critical for reducing confident hallucinations."
+    input_type: "boolean"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "mandatory_abstention"
+    is_core: true
+
+  - question_id: "D3"
+    section: "D"
+    prompt: "What mistakes are unacceptable, and who owns defining and reviewing evaluation targets?"
+    help_text: "Record unacceptable error modes and the named evaluation owner (unknown thresholds are logged as eval-design work)."
+    input_type: "textarea"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "quality_expectations"
+    is_core: false
+
+  # Section E — Consequence of failure (1–5 rubric, Sec 3.2.2E & 3.2.4)
+  - question_id: "E1"
+    section: "E"
+    prompt: "Consequence Severity (1=minor inconvenience, 5=severe legal, financial, or physical harm):"
+    help_text: "Rate concrete harm if the system returns a wrong or incomplete answer."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_severity"
+    is_core: true
+
+  - question_id: "E2"
+    section: "E"
+    prompt: "Likelihood of User Reliance (1=advisory/verified, 5=acted upon directly without checks):"
+    help_text: "Rate how heavily users will trust outputs in live workflows."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_likelihood_of_reliance"
+    is_core: true
+
+  - question_id: "E3"
+    section: "E"
+    prompt: "Population Affected (1=small internal team, 5=large external/customer/patient population):"
+    help_text: "Rate the blast radius of an error."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_population_affected"
+    is_core: false
+
+  - question_id: "E4"
+    section: "E"
+    prompt: "Data Sensitivity (1=public docs, 5=regulated PII/PHI, financial, or trade secrets):"
+    help_text: "Rate sensitivity of source corpus and user queries."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_data_sensitivity"
+    is_core: true
+
+  - question_id: "E5"
+    section: "E"
+    prompt: "Irreversibility of Error (1=easily corrected, 5=permanent harm or regulatory breach):"
+    help_text: "Rate how hard it is to undo an action taken on a wrong answer."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_irreversibility"
+    is_core: false
+
+  - question_id: "E6"
+    section: "E"
+    prompt: "Lack of Human Oversight (1=mandatory expert review, 5=fully autonomous decision):"
+    help_text: "Higher values indicate less human-in-the-loop verification."
+    input_type: "scale_1_5"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "risk_lack_of_human_oversight"
+    is_core: true
+
+  - question_id: "E7"
+    section: "E"
+    prompt: "List concrete harms and prohibited uses for this system."
+    help_text: "Examples: no autonomous medical diagnosis, no unreviewed legal commitments."
+    input_type: "structured_list"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "failure_consequences"
+    is_core: false
+
+  - question_id: "E8"
+    section: "E"
+    prompt: "Does this system support healthcare, legal, financial compliance, or other high-consequence decisions?"
+    help_text: "Triggers additional human-oversight and evidence-versioning questions."
+    input_type: "boolean"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    target_requirement_field: "consequential_decision_domain"
+    is_core: true
+
+  - question_id: "E_CONSEQ_1"
+    section: "E"
+    prompt: "Distinguish research support vs. individual/patient-specific advice, and specify mandatory domain-expert review and evidence versioning controls."
+    help_text: "Triggered for healthcare/consequential decisions or severity >= 4."
+    input_type: "single_select"
+    allowed_values:
+      - "research_only_with_expert_review"
+      - "individual_decision_support_mandatory_human_signoff"
+      - "prohibited_autonomous_advice"
+    required: true
+    allow_unknown: false
+    allow_not_applicable: false
+    visibility_predicate: "E8 equals true or E1 gte 4"
+    target_requirement_field: "consequential_oversight_policy"
+    is_core: false
+
+  # Section F — Security and governance
+  - question_id: "F1"
+    section: "F"
+    prompt: "Must source-document access controls (RBAC/ABAC/ACLs) be enforced at retrieval time?"
+    help_text: "Post-generation filtering alone is never sufficient for protected documents."
+    input_type: "boolean"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "acl_propagation_required"
+    is_core: true
+
+  - question_id: "F2"
+    section: "F"
+    prompt: "Is strict multi-tenant data isolation required?"
+    help_text: "Determines index partitioning, namespace isolation, and security test matrix."
+    input_type: "boolean"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "tenant_isolation_required"
+    is_core: true
+
+  - question_id: "F3"
+    section: "F"
+    prompt: "Does the corpus or query stream contain PII, PHI, or other regulated data?"
+    help_text: "Triggers mandatory privacy, audit, retention, and trace-redaction checks."
+    input_type: "boolean"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "regulated_or_pii_data"
+    is_core: true
+
+  - question_id: "F4"
+    section: "F"
+    prompt: "What data residency or approved processing region constraint applies?"
+    help_text: "Examples: EU-only, US-only, on-premises-only, or none."
+    input_type: "single_select"
+    allowed_values:
+      - "none"
+      - "eu_only"
+      - "us_only"
+      - "in_only"
+      - "on_premises_only"
+      - "specific_private_region"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "data_residency"
+    is_core: true
+
+  - question_id: "F_REG_1"
+    section: "F"
+    prompt: "Confirm mandatory feasibility controls for high-freshness or regulated data (audit logs, retention/deletion, trace redaction, residency)."
+    help_text: "Triggered because real-time/event-driven freshness or regulated/PII data was selected."
+    input_type: "multi_select"
+    allowed_values:
+      - "audit_logging_required"
+      - "right_to_delete_supported"
+      - "trace_pii_redaction_required"
+      - "regional_llm_endpoint_required"
+      - "prompt_injection_testing_mandatory"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    visibility_predicate: "B3 equals real_time or B3 equals event_driven or F3 equals true"
+    target_requirement_field: "regulated_feasibility_controls"
+    is_core: false
+
+  # Section G — Performance and freshness
+  - question_id: "G1"
+    section: "G"
+    prompt: "What is the target P95 response latency ceiling in milliseconds?"
+    help_text: "Examples: 1500 for interactive search, 5000 for deep multi-hop synthesis."
+    input_type: "number"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "p95_latency_ms"
+    is_core: true
+
+  - question_id: "G2"
+    section: "G"
+    prompt: "What is the expected query volume (queries per day)?"
+    help_text: "Used for capacity planning and cost range estimation."
+    input_type: "number"
+    required: false
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "queries_per_day"
+    is_core: false
+
+  # Section H — Technology and deployment
+  - question_id: "H1"
+    section: "H"
+    prompt: "What deployment topology is required?"
+    help_text: "Hard constraint eliminating incompatible managed-only services."
+    input_type: "single_select"
+    allowed_values:
+      - "cloud_managed"
+      - "private_cloud"
+      - "hybrid"
+      - "on_premises"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "deployment_topology"
+    is_core: true
+
+  - question_id: "H2"
+    section: "H"
+    prompt: "Which LLM and embedding providers are permitted by your organization?"
+    help_text: "Select all approved providers, or self-hosted/local if external APIs are forbidden."
+    input_type: "multi_select"
+    allowed_values:
+      - "openai"
+      - "google_gemini"
+      - "anthropic"
+      - "azure_openai"
+      - "aws_bedrock"
+      - "ollama_self_hosted"
+      - "any_approved_cloud"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "permitted_providers"
+    is_core: true
+
+  # Section I — Economics and operations
+  - question_id: "I1"
+    section: "I"
+    prompt: "What is the monthly operating budget ceiling (USD)?"
+    help_text: "Includes LLM tokens, embeddings, reranker, and vector/graph hosting."
+    input_type: "number"
+    required: false
+    allow_unknown: true
+    allow_not_applicable: true
+    target_requirement_field: "monthly_budget_usd"
+    is_core: false
+
+  - question_id: "I2"
+    section: "I"
+    prompt: "What is your operational engineering team capacity for maintaining retrieval infrastructure?"
+    help_text: "Guides managed vs. self-hosted and complexity penalty weighting."
+    input_type: "single_select"
+    allowed_values:
+      - "lean_1_2_engineers"
+      - "moderate_3_6_engineers"
+      - "dedicated_platform_team"
+    required: true
+    allow_unknown: true
+    allow_not_applicable: false
+    target_requirement_field: "ops_team_capacity"
+    is_core: false

@@ -151,7 +151,7 @@ def validate_payload[TModel: RAGForgeModel](
         ) from exc
 
 
-def dump_json(model: RAGForgeModel, *, indent: int = 2) -> str:
+def dump_json(model: RAGForgeModel, *, indent: int | None = 2) -> str:
     """Serialize a canonical model to deterministic JSON."""
     return model.model_dump_json(indent=indent)
 

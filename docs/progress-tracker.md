@@ -26,9 +26,9 @@ Users will access RAGForge AI through **three unified surfaces**: a **Python CLI
 | --- | --- | --- | --- |
 | **RF-001** | Review the full product spec, inspect the workspace & sibling SpecForge repo, and lock in 7 key product decisions (`ADR-001`–`ADR-007`). | **Done** | Included in `RF-002` |
 | **RF-002** | Set up the project home (isolated Git repo, Python packaging, automated code-quality checks, safe config that hides API keys, starter CLI). | **Done** | Pushed (`dc9c0ac`) |
-| **RF-003 (M1)** | Build the strict data "blueprints" (16 schemas + Option A design refinements) and workflow guardrails so every discovery answer, contradiction, open question, cost/latency estimate, risk score, approval, and architecture decision follows a consistent, tamper-proof format. | **Done (Approved — Pushing M1)** | Pushing now |
-| **RF-004** | Build the 9-section adaptive questionnaire, conditional follow-up rules (PDF/OCR, Jira/Confluence, SQL, healthcare, code, multimodal), local `.ragforge/` file saving, and CLI save/resume. | Next | — |
-| **RF-005 (M2)** | Build the 1–5 risk calculator (`R1`–`R4`) and G1 readiness gate so risky or incomplete projects cannot skip ahead. | Planned | — |
+| **RF-003 (M1)** | Build the strict data "blueprints" (16 schemas + Option A design refinements) and workflow guardrails so every discovery answer, contradiction, open question, cost/latency estimate, risk score, approval, and architecture decision follows a consistent, tamper-proof format. | **Done & Pushed (M1)** | Pushed (`6bb3725`) |
+| **RF-004** | Build the 9-section adaptive questionnaire, all 7 conditional follow-up rules (PDF/OCR, Jira+Confluence, SQL, healthcare, code, multimodal, regulated), local `.ragforge/` file saving with ETag locking & immutable snapshots, per-section delegation, and `ragforge init`/`discover` CLI save/resume. | **Done (Verified Locally)** | Ready to commit |
+| **RF-005 (M2)** | Build the 1–5 risk calculator (`R1`–`R4`), contradiction blocking, and G1 readiness gate so risky or incomplete projects cannot skip ahead. | Next | — |
 | **RF-006** | Add optional AI-assisted clarification (OpenAI & Google Gemini via LangChain) that asks follow-up questions without ever inventing facts. | Planned | — |
 | **RF-007** | Build the data-driven catalogues of RAG patterns (6 dimensions) and verified technology providers. | Planned | — |
 | **RF-008** | Build the rule engine that filters out impossible architectures and checks if a simpler non-RAG solution fits better. | Planned | — |
@@ -65,4 +65,13 @@ Users will access RAGForge AI through **three unified surfaces**: a **Python CLI
   - Added safe version checking and non-destructive schema migration support (`0.9.0 -> 1.0.0`) while rejecting unknown future breaking versions (`2.0.0`).
 - **Why it matters:** Think of `RF-003` as the **steel frame and building code** of RAGForge AI. Because every screen, CLI command, AI helper, and plugin will validate against these exact models, bad or unapproved data can never silently slip through.
 - **2026-12-27 Design Critique Upgrades (`ADR-008`):** Before freezing M1, added typed `ContradictionRecord`, `OpenQuestion`, `CostLatencyEstimate` (`low/expected/high` ranges), `graduation_triggers`, `validation_spikes`, `section_owners`, `engagement_mode` (`greenfield` vs. `brownfield_audit`), and optimistic concurrency `revision_etag` — plus locked in Two-Speed Discovery, Data-Reality Confidence Caps, and Dual-Loop Phase 2 CSEP + Empirical RAG Experiments.
-- **Verification:** Re-exported all 16 JSON Schemas and verified `ruff`, `mypy --strict`, and `pytest` cleanly before committing Milestone M1.
+- **Verification:** Re-exported all 16 JSON Schemas and verified `ruff`, `mypy --strict`, and `pytest` cleanly before committing Milestone M1 (`6bb3725`).
+
+### 2026-12-27 — `RF-004`: Adaptive 9-Section Questionnaire, Local `.ragforge/` Storage & CLI Save/Resume
+- **What we built:**
+  - Authored the data-driven **9-section questionnaire (`A`–`I`)** in `src/ragforge/data/questionnaire_v1.yaml` with **all 7 conditional follow-up rules** (PDF/OCR, Jira+Confluence, SQL/NoSQL, healthcare/high-consequence, code repositories, multimodal content, and real-time/regulated data).
+  - Built a **safe declarative visibility engine** (no `eval()`) that hides follow-up questions until triggered, supports progressive disclosure (`core_only`), and cleanly distinguishes confirmed answers, `unknown`, and `not_applicable`.
+  - Built the **Git-friendly `.ragforge/` local file store** (`FileProjectStore` behind `ProjectStore`) with atomic YAML writes, **ETag optimistic concurrency locking** (prevents accidental overwrites), **immutable versioned snapshots**, and an **append-only JSONL audit log**.
+  - Added `DiscoveryService` (including per-section owner delegation) and CLI commands: `ragforge init`, `ragforge discover questions`, `ragforge discover answer`, `ragforge discover resume`, and `ragforge discover assign-section`.
+- **Why it matters:** Users can now start a real project, answer questions across sessions without ever repeating confirmed answers, delegate sections (like Security) to specialists, and unlock only the follow-up questions relevant to their actual data sources.
+- **Verification:** `17/17` tests passing (`ruff` clean, `mypy --strict` 0 issues across 25 files).
