@@ -6,8 +6,11 @@ RAGForge AI guides architects and engineers from an informal business problem th
 
 ## Current Milestone Status
 
+See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language log of everything completed and upcoming.
+
 - `RF-001` Repository assessment, gap analysis, and locked ADRs (`ADR-001`–`ADR-007`) — **Completed**
-- `RF-002` Project foundation, CI checks, typed configuration, and ADRs — **In Progress**
+- `RF-002` Project foundation, CI checks, typed configuration, and ADRs — **Completed & Pushed**
+- `RF-003` Canonical schemas, JSON Schema export, state machines, and `ADR-008` refinements (Milestone M1) — **Completed**
 
 ## Local Development Setup
 

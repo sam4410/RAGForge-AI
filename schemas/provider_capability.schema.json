@@ -1,0 +1,201 @@
+{
+  "$id": "https://ragforge.ai/schemas/1.0.0/provider_capability.schema.json",
+  "additionalProperties": false,
+  "description": "Source-attributed technology provider registry entry (Sec 6.2\u20136.4, Appendix A.2).",
+  "properties": {
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "category": {
+      "enum": [
+        "llm",
+        "embedding",
+        "reranker",
+        "vector_database",
+        "lexical_search",
+        "graph_database",
+        "document_processing",
+        "backend",
+        "relational_storage",
+        "observability",
+        "deployment"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "deployment_models": {
+      "items": {
+        "enum": [
+          "cloud_managed",
+          "private_cloud",
+          "self_hosted",
+          "on_premises",
+          "hybrid"
+        ],
+        "type": "string"
+      },
+      "title": "Deployment Models",
+      "type": "array"
+    },
+    "framework_integration": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Framework Integration"
+    },
+    "last_verified": {
+      "anyOf": [
+        {
+          "format": "date",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Last Verified"
+    },
+    "limitations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "official_docs_url": {
+      "minLength": 1,
+      "title": "Official Docs Url",
+      "type": "string"
+    },
+    "operational_implemented": {
+      "default": false,
+      "title": "Operational Implemented",
+      "type": "boolean"
+    },
+    "package_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Package Name"
+    },
+    "provider_id": {
+      "minLength": 1,
+      "pattern": "^[a-z0-9_-]+$",
+      "title": "Provider Id",
+      "type": "string"
+    },
+    "python_compatibility": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Python Compatibility"
+    },
+    "supported_versions": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supported Versions"
+    },
+    "supports_acl_filtering": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supports Acl Filtering"
+    },
+    "supports_hybrid_search": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supports Hybrid Search"
+    },
+    "supports_metadata_filtering": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supports Metadata Filtering"
+    },
+    "supports_tenant_isolation": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Supports Tenant Isolation"
+    },
+    "verification_status": {
+      "default": "needs_version_validation",
+      "enum": [
+        "verified",
+        "needs_version_validation",
+        "unverified",
+        "deprecated"
+      ],
+      "title": "Verification Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "provider_id",
+    "name",
+    "category",
+    "official_docs_url"
+  ],
+  "title": "ProviderCapability",
+  "type": "object"
+}

@@ -1,0 +1,183 @@
+{
+  "$id": "https://ragforge.ai/schemas/1.0.0/data_source.schema.json",
+  "additionalProperties": false,
+  "description": "Structured inventory record for an enterprise data source (Sec 3.2.2B).",
+  "properties": {
+    "access_method": {
+      "default": "unknown",
+      "title": "Access Method",
+      "type": "string"
+    },
+    "acl_enforced": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Acl Enforced"
+    },
+    "category": {
+      "enum": [
+        "pdf",
+        "docx",
+        "txt",
+        "markdown",
+        "confluence",
+        "sharepoint",
+        "notion",
+        "jira",
+        "azure_devops",
+        "postgresql",
+        "sql_server",
+        "mysql",
+        "mongodb",
+        "dynamodb",
+        "github",
+        "gitlab",
+        "azure_blob",
+        "amazon_s3",
+        "rest_api",
+        "graphql_api",
+        "images",
+        "scans",
+        "audio",
+        "video",
+        "other"
+      ],
+      "title": "Category",
+      "type": "string"
+    },
+    "estimated_size": {
+      "default": "unknown",
+      "title": "Estimated Size",
+      "type": "string"
+    },
+    "growth_rate": {
+      "default": "unknown",
+      "title": "Growth Rate",
+      "type": "string"
+    },
+    "languages": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Languages",
+      "type": "array"
+    },
+    "metadata_fields": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Metadata Fields",
+      "type": "array"
+    },
+    "modalities": {
+      "items": {
+        "enum": [
+          "text",
+          "tables",
+          "charts",
+          "images",
+          "scanned_pdf",
+          "code",
+          "structured_records",
+          "audio",
+          "video"
+        ],
+        "type": "string"
+      },
+      "title": "Modalities",
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "owner": {
+      "default": "unknown",
+      "title": "Owner",
+      "type": "string"
+    },
+    "quality_notes": {
+      "default": "",
+      "title": "Quality Notes",
+      "type": "string"
+    },
+    "residency": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Residency"
+    },
+    "source_id": {
+      "minLength": 1,
+      "title": "Source Id",
+      "type": "string"
+    },
+    "status": {
+      "default": "confirmed",
+      "enum": [
+        "confirmed",
+        "assumed",
+        "unknown",
+        "not_applicable"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "structure": {
+      "default": "unstructured",
+      "enum": [
+        "unstructured",
+        "semi_structured",
+        "structured",
+        "mixed"
+      ],
+      "title": "Structure",
+      "type": "string"
+    },
+    "update_frequency": {
+      "default": "unknown",
+      "enum": [
+        "static",
+        "scheduled_batch",
+        "incremental",
+        "event_driven",
+        "real_time",
+        "unknown"
+      ],
+      "title": "Update Frequency",
+      "type": "string"
+    },
+    "versioned": {
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Versioned"
+    }
+  },
+  "required": [
+    "source_id",
+    "name",
+    "category"
+  ],
+  "title": "DataSource",
+  "type": "object"
+}

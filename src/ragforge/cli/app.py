@@ -12,6 +12,7 @@ from rich.table import Table
 
 from ragforge import PRODUCT_NAME, __version__
 from ragforge.config import load_config
+from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError
 
 app = typer.Typer(
@@ -20,7 +21,9 @@ app = typer.Typer(
     no_args_is_help=True,
 )
 config_app = typer.Typer(help="Inspect validated runtime configuration (secrets redacted).")
+schemas_app = typer.Typer(help="Export and inspect canonical RAGForge AI JSON Schemas.")
 app.add_typer(config_app, name="config")
+app.add_typer(schemas_app, name="schemas")
 
 console = Console()
 
@@ -101,6 +104,24 @@ def config_show_cmd(
     for key, value in summary.items():
         table.add_row(key, str(value))
     console.print(table)
+
+
+@schemas_app.command("export")
+def schemas_export_cmd(
+    output_dir: Path = typer.Option(
+        Path("schemas"),
+        "--output-dir",
+        "-o",
+        help="Directory where canonical JSON Schema files will be written.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Export JSON Schemas for all canonical RAGForge AI domain entities."""
+    written = export_json_schemas(output_dir)
+    if as_json:
+        typer.echo(json.dumps({"count": len(written), "files": [str(p) for p in written]}, indent=2))
+        return
+    console.print(f"Exported [bold]{len(written)}[/bold] canonical JSON Schemas to {output_dir}")
 
 
 def main() -> None:

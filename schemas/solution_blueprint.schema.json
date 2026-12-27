@@ -1,0 +1,516 @@
+{
+  "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "description": "Recorded human owner/reviewer decision bound to an exact artifact version.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "approval_id": {
+          "minLength": 1,
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "revision_required",
+            "override_approved",
+            "superseded"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "gate": {
+          "enum": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5",
+            "G6",
+            "G7",
+            "G8",
+            "G9",
+            "G10"
+          ],
+          "title": "Gate",
+          "type": "string"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Hash"
+        },
+        "target_artifact_id": {
+          "minLength": 1,
+          "title": "Target Artifact Id",
+          "type": "string"
+        },
+        "target_artifact_type": {
+          "minLength": 1,
+          "title": "Target Artifact Type",
+          "type": "string"
+        },
+        "target_artifact_version": {
+          "minimum": 1,
+          "title": "Target Artifact Version",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "project_id",
+        "gate",
+        "target_artifact_type",
+        "target_artifact_id",
+        "target_artifact_version",
+        "decision",
+        "actor",
+        "rationale"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "BlueprintComponent": {
+      "additionalProperties": false,
+      "description": "Logical architecture component and contract inside an exported SolutionBlueprint.",
+      "properties": {
+        "component_id": {
+          "minLength": 1,
+          "title": "Component Id",
+          "type": "string"
+        },
+        "interfaces": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Interfaces",
+          "type": "array"
+        },
+        "layer": {
+          "minLength": 1,
+          "title": "Layer",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "provider_category": {
+          "anyOf": [
+            {
+              "enum": [
+                "llm",
+                "embedding",
+                "reranker",
+                "vector_database",
+                "lexical_search",
+                "graph_database",
+                "document_processing",
+                "backend",
+                "relational_storage",
+                "observability",
+                "deployment"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Provider Category"
+        },
+        "responsibility": {
+          "minLength": 1,
+          "title": "Responsibility",
+          "type": "string"
+        },
+        "selected_provider_id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Selected Provider Id"
+        }
+      },
+      "required": [
+        "component_id",
+        "name",
+        "layer",
+        "responsibility"
+      ],
+      "title": "BlueprintComponent",
+      "type": "object"
+    },
+    "EvaluationMetricThreshold": {
+      "additionalProperties": false,
+      "description": "Explicit pre-experiment metric target keeping evaluation dimensions separate.",
+      "properties": {
+        "layer": {
+          "enum": [
+            "retrieval",
+            "context",
+            "generation",
+            "citations",
+            "performance",
+            "economics",
+            "operations",
+            "security"
+          ],
+          "title": "Layer",
+          "type": "string"
+        },
+        "mandatory_blocker": {
+          "default": false,
+          "title": "Mandatory Blocker",
+          "type": "boolean"
+        },
+        "metric_name": {
+          "minLength": 1,
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "status": {
+          "default": "proposed",
+          "enum": [
+            "proposed",
+            "calibrated",
+            "approved"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "threshold": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Threshold"
+        },
+        "unit": {
+          "default": "ratio",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "layer",
+        "metric_name"
+      ],
+      "title": "EvaluationMetricThreshold",
+      "type": "object"
+    },
+    "EvaluationPlan": {
+      "additionalProperties": false,
+      "description": "Early evaluation strategy attached to an approved architecture blueprint (Sec 11).",
+      "properties": {
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "baseline_required": {
+          "default": true,
+          "title": "Baseline Required",
+          "type": "boolean"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "dataset_owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dataset Owner"
+        },
+        "dataset_version": {
+          "default": "0.1.0",
+          "minLength": 1,
+          "title": "Dataset Version",
+          "type": "string"
+        },
+        "human_review_required": {
+          "default": false,
+          "title": "Human Review Required",
+          "type": "boolean"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "plan_id": {
+          "minLength": 1,
+          "title": "Plan Id",
+          "type": "string"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "question_categories": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Question Categories",
+          "type": "array"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "security_tests": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Security Tests",
+          "type": "array"
+        },
+        "thresholds": {
+          "items": {
+            "$ref": "#/$defs/EvaluationMetricThreshold"
+          },
+          "title": "Thresholds",
+          "type": "array"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "plan_id",
+        "project_id"
+      ],
+      "title": "EvaluationPlan",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/solution_blueprint.schema.json",
+  "additionalProperties": false,
+  "description": "Sanitized, immutable export contract bound to approved source versions (Sec 17.4, 17.7).",
+  "properties": {
+    "architecture_approval": {
+      "$ref": "#/$defs/Approval"
+    },
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "blueprint_id": {
+      "minLength": 1,
+      "title": "Blueprint Id",
+      "type": "string"
+    },
+    "catalog_version": {
+      "minLength": 1,
+      "title": "Catalog Version",
+      "type": "string"
+    },
+    "components": {
+      "items": {
+        "$ref": "#/$defs/BlueprintComponent"
+      },
+      "title": "Components",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_id": {
+      "minLength": 1,
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "decision_version": {
+      "minimum": 1,
+      "title": "Decision Version",
+      "type": "integer"
+    },
+    "evaluation_plan": {
+      "$ref": "#/$defs/EvaluationPlan"
+    },
+    "mermaid_diagram": {
+      "minLength": 1,
+      "title": "Mermaid Diagram",
+      "type": "string"
+    },
+    "open_risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Open Risks",
+      "type": "array"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "provider_registry_version": {
+      "minLength": 1,
+      "title": "Provider Registry Version",
+      "type": "string"
+    },
+    "ruleset_version": {
+      "minLength": 1,
+      "title": "Ruleset Version",
+      "type": "string"
+    },
+    "sanitized": {
+      "const": true,
+      "default": true,
+      "title": "Sanitized",
+      "type": "boolean"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "security_controls": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Security Controls",
+      "type": "array"
+    },
+    "summary": {
+      "minLength": 1,
+      "title": "Summary",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "use_case_snapshot_version": {
+      "minimum": 1,
+      "title": "Use Case Snapshot Version",
+      "type": "integer"
+    },
+    "validation_spikes": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Validation Spikes",
+      "type": "array"
+    }
+  },
+  "required": [
+    "blueprint_id",
+    "project_id",
+    "use_case_snapshot_version",
+    "decision_id",
+    "decision_version",
+    "catalog_version",
+    "ruleset_version",
+    "provider_registry_version",
+    "architecture_approval",
+    "summary",
+    "mermaid_diagram",
+    "evaluation_plan"
+  ],
+  "title": "SolutionBlueprint",
+  "type": "object"
+}

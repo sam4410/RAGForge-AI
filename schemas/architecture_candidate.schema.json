@@ -1,0 +1,315 @@
+{
+  "$defs": {
+    "ConstraintExclusion": {
+      "additionalProperties": false,
+      "description": "Explicit hard-constraint rejection record with rule ID and evidence.",
+      "properties": {
+        "candidate_id": {
+          "minLength": 1,
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "requirement_id": {
+          "minLength": 1,
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "rule_id": {
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "requirement_id",
+        "candidate_id",
+        "reason",
+        "evidence"
+      ],
+      "title": "ConstraintExclusion",
+      "type": "object"
+    },
+    "CostLatencyEstimate": {
+      "additionalProperties": false,
+      "description": "Deterministic back-of-the-envelope cost and latency planning budget (ADR-008).",
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "cost_breakdown_usd": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Cost Breakdown Usd",
+          "type": "object"
+        },
+        "is_planning_estimate": {
+          "const": true,
+          "default": true,
+          "title": "Is Planning Estimate",
+          "type": "boolean"
+        },
+        "monthly_cost_usd": {
+          "$ref": "#/$defs/RangeEstimate"
+        },
+        "p95_latency_ms": {
+          "$ref": "#/$defs/RangeEstimate"
+        },
+        "stage_latency_breakdown_ms": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Stage Latency Breakdown Ms",
+          "type": "object"
+        }
+      },
+      "required": [
+        "monthly_cost_usd",
+        "p95_latency_ms"
+      ],
+      "title": "CostLatencyEstimate",
+      "type": "object"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "description": "Single weighted heuristic dimension score (0\u20135 scale; never measured quality).",
+      "properties": {
+        "dimension": {
+          "enum": [
+            "functional_fit",
+            "quality_potential",
+            "data_compatibility",
+            "security_governance",
+            "scalability_reliability",
+            "latency_cost",
+            "operational_simplicity"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "weight",
+        "score",
+        "rationale"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "RangeEstimate": {
+      "additionalProperties": false,
+      "description": "Low / expected / high planning range (never presented as a measured SLA).",
+      "properties": {
+        "expected": {
+          "minimum": 0.0,
+          "title": "Expected",
+          "type": "number"
+        },
+        "high": {
+          "minimum": 0.0,
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "minimum": 0.0,
+          "title": "Low",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "low",
+        "expected",
+        "high",
+        "unit"
+      ],
+      "title": "RangeEstimate",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/architecture_candidate.schema.json",
+  "additionalProperties": false,
+  "description": "Composable candidate architecture across the 6 strategy dimensions (Sec 5, 17.5).",
+  "properties": {
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "candidate_id": {
+      "minLength": 1,
+      "title": "Candidate Id",
+      "type": "string"
+    },
+    "complexity_penalty": {
+      "default": 0.0,
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Complexity Penalty",
+      "type": "number"
+    },
+    "cost_latency_estimate": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/CostLatencyEstimate"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "dimension_scores": {
+      "items": {
+        "$ref": "#/$defs/DimensionScore"
+      },
+      "title": "Dimension Scores",
+      "type": "array"
+    },
+    "exclusions": {
+      "items": {
+        "$ref": "#/$defs/ConstraintExclusion"
+      },
+      "title": "Exclusions",
+      "type": "array"
+    },
+    "graduation_triggers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Graduation Triggers",
+      "type": "array"
+    },
+    "hard_constraints_passed": {
+      "default": true,
+      "title": "Hard Constraints Passed",
+      "type": "boolean"
+    },
+    "is_non_rag": {
+      "default": false,
+      "title": "Is Non Rag",
+      "type": "boolean"
+    },
+    "is_simple_baseline": {
+      "default": false,
+      "title": "Is Simple Baseline",
+      "type": "boolean"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "net_heuristic_score": {
+      "default": 0.0,
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Net Heuristic Score",
+      "type": "number"
+    },
+    "orchestration_framework": {
+      "default": "langchain",
+      "enum": [
+        "none",
+        "python_pipeline",
+        "langchain",
+        "langgraph"
+      ],
+      "title": "Orchestration Framework",
+      "type": "string"
+    },
+    "patterns_by_dimension": {
+      "additionalProperties": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "propertyNames": {
+        "enum": [
+          "retrieval_architecture",
+          "query_transformation",
+          "retrieval_enhancement",
+          "orchestration",
+          "knowledge_modality",
+          "reasoning_pattern"
+        ]
+      },
+      "title": "Patterns By Dimension",
+      "type": "object"
+    },
+    "provider_recommendations": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Provider Recommendations",
+      "type": "object"
+    },
+    "risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "tradeoffs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tradeoffs",
+      "type": "array"
+    },
+    "weighted_score": {
+      "default": 0.0,
+      "maximum": 5.0,
+      "minimum": 0.0,
+      "title": "Weighted Score",
+      "type": "number"
+    }
+  },
+  "required": [
+    "candidate_id",
+    "name"
+  ],
+  "title": "ArchitectureCandidate",
+  "type": "object"
+}

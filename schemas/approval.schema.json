@@ -1,0 +1,134 @@
+{
+  "$id": "https://ragforge.ai/schemas/1.0.0/approval.schema.json",
+  "additionalProperties": false,
+  "description": "Recorded human owner/reviewer decision bound to an exact artifact version.",
+  "properties": {
+    "actor": {
+      "minLength": 1,
+      "title": "Actor",
+      "type": "string"
+    },
+    "approval_id": {
+      "minLength": 1,
+      "title": "Approval Id",
+      "type": "string"
+    },
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "conditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Conditions",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decided_at": {
+      "format": "date-time",
+      "title": "Decided At",
+      "type": "string"
+    },
+    "decision": {
+      "enum": [
+        "approved",
+        "rejected",
+        "revision_required",
+        "override_approved",
+        "superseded"
+      ],
+      "title": "Decision",
+      "type": "string"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "gate": {
+      "enum": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10"
+      ],
+      "title": "Gate",
+      "type": "string"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "snapshot_hash": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Snapshot Hash"
+    },
+    "target_artifact_id": {
+      "minLength": 1,
+      "title": "Target Artifact Id",
+      "type": "string"
+    },
+    "target_artifact_type": {
+      "minLength": 1,
+      "title": "Target Artifact Type",
+      "type": "string"
+    },
+    "target_artifact_version": {
+      "minimum": 1,
+      "title": "Target Artifact Version",
+      "type": "integer"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "approval_id",
+    "project_id",
+    "gate",
+    "target_artifact_type",
+    "target_artifact_id",
+    "target_artifact_version",
+    "decision",
+    "actor",
+    "rationale"
+  ],
+  "title": "Approval",
+  "type": "object"
+}

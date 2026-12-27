@@ -1,0 +1,250 @@
+{
+  "$defs": {
+    "StateTransitionRecord": {
+      "additionalProperties": false,
+      "description": "Immutable audit entry for any lifecycle state change.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "from_state": {
+          "minLength": 1,
+          "title": "From State",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "to_state": {
+          "minLength": 1,
+          "title": "To State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_state",
+        "to_state",
+        "actor",
+        "reason"
+      ],
+      "title": "StateTransitionRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/project.schema.json",
+  "additionalProperties": false,
+  "description": "Top-level persisted workspace state for a RAGForge AI project (Sec 10.3, A.3).",
+  "properties": {
+    "active_blueprint_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Blueprint Id"
+    },
+    "active_decision_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Decision Id"
+    },
+    "active_use_case_version": {
+      "anyOf": [
+        {
+          "minimum": 1,
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Active Use Case Version"
+    },
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "blocked_reason": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Blocked Reason"
+    },
+    "completed_gates": {
+      "items": {
+        "enum": [
+          "G1",
+          "G2",
+          "G3",
+          "G4",
+          "G5",
+          "G6",
+          "G7",
+          "G8",
+          "G9",
+          "G10"
+        ],
+        "type": "string"
+      },
+      "title": "Completed Gates",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "current_gate": {
+      "default": "G1",
+      "enum": [
+        "G1",
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7",
+        "G8",
+        "G9",
+        "G10"
+      ],
+      "title": "Current Gate",
+      "type": "string"
+    },
+    "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+    },
+    "engagement_mode": {
+      "default": "greenfield",
+      "enum": [
+        "greenfield",
+        "brownfield_audit"
+      ],
+      "title": "Engagement Mode",
+      "type": "string"
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/StateTransitionRecord"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "next_action": {
+      "default": "start_discovery",
+      "title": "Next Action",
+      "type": "string"
+    },
+    "owner": {
+      "minLength": 1,
+      "title": "Owner",
+      "type": "string"
+    },
+    "pending_approvals": {
+      "items": {
+        "enum": [
+          "G1",
+          "G2",
+          "G3",
+          "G4",
+          "G5",
+          "G6",
+          "G7",
+          "G8",
+          "G9",
+          "G10"
+        ],
+        "type": "string"
+      },
+      "title": "Pending Approvals",
+      "type": "array"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "revision_etag": {
+      "default": "rev-1",
+      "minLength": 1,
+      "title": "Revision Etag",
+      "type": "string"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "status": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "discovery_in_progress",
+        "discovery_approved",
+        "data_assessment_approved",
+        "strategy_proposed",
+        "strategy_approved",
+        "architecture_proposed",
+        "architecture_approved",
+        "blueprint_in_progress",
+        "blueprint_approved",
+        "implementation_in_progress",
+        "evaluation_in_progress",
+        "production_readiness_review",
+        "released",
+        "blocked",
+        "archived"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "project_id",
+    "name",
+    "owner"
+  ],
+  "title": "Project",
+  "type": "object"
+}

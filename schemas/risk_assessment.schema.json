@@ -1,0 +1,239 @@
+{
+  "$defs": {
+    "RiskDimensionScores": {
+      "additionalProperties": false,
+      "description": "Consequence-of-failure 1\u20135 rubric (Sec 3.2.2E & 3.2.4).",
+      "properties": {
+        "data_sensitivity": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Data Sensitivity",
+          "type": "integer"
+        },
+        "irreversibility": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Irreversibility",
+          "type": "integer"
+        },
+        "lack_of_human_oversight": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Lack Of Human Oversight",
+          "type": "integer"
+        },
+        "likelihood_of_reliance": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Likelihood Of Reliance",
+          "type": "integer"
+        },
+        "population_affected": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Population Affected",
+          "type": "integer"
+        },
+        "severity": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Severity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "severity",
+        "likelihood_of_reliance",
+        "population_affected",
+        "data_sensitivity",
+        "irreversibility",
+        "lack_of_human_oversight"
+      ],
+      "title": "RiskDimensionScores",
+      "type": "object"
+    },
+    "RiskOverride": {
+      "additionalProperties": false,
+      "description": "Auditable override record when an owner adjusts a provisional risk tier.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "approved_by": {
+          "minLength": 1,
+          "title": "Approved By",
+          "type": "string"
+        },
+        "from_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "From Tier",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "to_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "To Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_tier",
+        "to_tier",
+        "actor",
+        "approved_by",
+        "rationale"
+      ],
+      "title": "RiskOverride",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/risk_assessment.schema.json",
+  "additionalProperties": false,
+  "description": "Consequence-based risk classification translating harms into hard constraints.",
+  "properties": {
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "assessment_id": {
+      "minLength": 1,
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "computed_tier": {
+      "enum": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "title": "Computed Tier",
+      "type": "string"
+    },
+    "concrete_harms": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Concrete Harms",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "dimensions": {
+      "$ref": "#/$defs/RiskDimensionScores"
+    },
+    "effective_tier": {
+      "enum": [
+        "R1",
+        "R2",
+        "R3",
+        "R4"
+      ],
+      "title": "Effective Tier",
+      "type": "string"
+    },
+    "mandatory_safeguards": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Mandatory Safeguards",
+      "type": "array"
+    },
+    "mitigations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Mitigations",
+      "type": "array"
+    },
+    "overrides": {
+      "items": {
+        "$ref": "#/$defs/RiskOverride"
+      },
+      "title": "Overrides",
+      "type": "array"
+    },
+    "prohibited_uses": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Prohibited Uses",
+      "type": "array"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "required_reviewers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Reviewers",
+      "type": "array"
+    },
+    "review_owner": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Review Owner"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "project_id",
+    "dimensions",
+    "computed_tier",
+    "effective_tier",
+    "rationale"
+  ],
+  "title": "RiskAssessment",
+  "type": "object"
+}

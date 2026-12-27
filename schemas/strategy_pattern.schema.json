@@ -1,0 +1,129 @@
+{
+  "$id": "https://ragforge.ai/schemas/1.0.0/strategy_pattern.schema.json",
+  "additionalProperties": false,
+  "description": "Data-driven composable RAG strategy pattern (Sec 4.6, Appendix A.1).",
+  "properties": {
+    "benefits": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Benefits",
+      "type": "array"
+    },
+    "capabilities": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Capabilities",
+      "type": "array"
+    },
+    "catalog_version": {
+      "default": "1.0.0",
+      "minLength": 1,
+      "title": "Catalog Version",
+      "type": "string"
+    },
+    "compatible_with": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Compatible With",
+      "type": "array"
+    },
+    "complexity_level": {
+      "default": 1,
+      "maximum": 5,
+      "minimum": 1,
+      "title": "Complexity Level",
+      "type": "integer"
+    },
+    "costs": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Costs",
+      "type": "array"
+    },
+    "description": {
+      "minLength": 1,
+      "title": "Description",
+      "type": "string"
+    },
+    "dimension": {
+      "enum": [
+        "retrieval_architecture",
+        "query_transformation",
+        "retrieval_enhancement",
+        "orchestration",
+        "knowledge_modality",
+        "reasoning_pattern"
+      ],
+      "title": "Dimension",
+      "type": "string"
+    },
+    "incompatible_with": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Incompatible With",
+      "type": "array"
+    },
+    "lifecycle_status": {
+      "default": "active",
+      "enum": [
+        "active",
+        "experimental",
+        "deprecated"
+      ],
+      "title": "Lifecycle Status",
+      "type": "string"
+    },
+    "name": {
+      "minLength": 1,
+      "title": "Name",
+      "type": "string"
+    },
+    "required_metrics": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Required Metrics",
+      "type": "array"
+    },
+    "requires": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Requires",
+      "type": "array"
+    },
+    "strategy_id": {
+      "minLength": 1,
+      "pattern": "^[a-z0-9_]+$",
+      "title": "Strategy Id",
+      "type": "string"
+    },
+    "when_not_to_use": {
+      "items": {
+        "type": "string"
+      },
+      "title": "When Not To Use",
+      "type": "array"
+    },
+    "when_to_use": {
+      "items": {
+        "type": "string"
+      },
+      "title": "When To Use",
+      "type": "array"
+    }
+  },
+  "required": [
+    "strategy_id",
+    "name",
+    "dimension",
+    "description"
+  ],
+  "title": "StrategyPattern",
+  "type": "object"
+}

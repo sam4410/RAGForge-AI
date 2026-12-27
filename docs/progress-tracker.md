@@ -1,0 +1,68 @@
+# RAGForge AI — Plain-Language Progress Tracker
+
+> **Purpose:** A simple, jargon-free log of what has been built in **RAGForge AI**, why each piece matters, and what comes next. Updated at every completed milestone.
+
+---
+
+## What We Are Building (In Plain English)
+
+**RAGForge AI** is a guided assistant that helps teams design and build enterprise-grade RAG (Retrieval-Augmented Generation) applications **the right way** — starting from the business problem rather than jumping straight into coding:
+
+1. **Understand the problem first** — Ask smart, adaptive questions about your business goal, data sources, risks, security, and accuracy needs.
+2. **Check if RAG is even needed** — Tell you honestly if plain search, SQL, or simple rules would work better.
+3. **Recommend & justify an architecture** — Compare options transparently using repeatable Python rules (not guesswork), explain trade-offs, and get human approval.
+4. **Export a clean engineering blueprint** — Produce architecture diagrams, component contracts, security controls, and an evaluation plan.
+5. **Build spec-by-spec (Phase 2)** — Hand the approved blueprint directly to an embedded CSEP execution engine so coding agents (**Claude Code** and **Antigravity**) build and test the RAG app safely step by step.
+
+Users will access RAGForge AI through **three unified surfaces**: a **Python CLI**, a **React/Next.js Web Form UI** (works both online and locally), and **Claude Code / Antigravity plugins**.
+
+**Visual Architecture Blueprint:** See [docs/architecture/ragforge_product_architecture.png](architecture/ragforge_product_architecture.png).
+
+---
+
+## Overall Roadmap Status
+
+| Milestone | Plain-English Goal | Status | GitHub Push |
+| --- | --- | --- | --- |
+| **RF-001** | Review the full product spec, inspect the workspace & sibling SpecForge repo, and lock in 7 key product decisions (`ADR-001`–`ADR-007`). | **Done** | Included in `RF-002` |
+| **RF-002** | Set up the project home (isolated Git repo, Python packaging, automated code-quality checks, safe config that hides API keys, starter CLI). | **Done** | Pushed (`dc9c0ac`) |
+| **RF-003 (M1)** | Build the strict data "blueprints" (16 schemas + Option A design refinements) and workflow guardrails so every discovery answer, contradiction, open question, cost/latency estimate, risk score, approval, and architecture decision follows a consistent, tamper-proof format. | **Done (Approved — Pushing M1)** | Pushing now |
+| **RF-004** | Build the 9-section adaptive questionnaire, conditional follow-up rules (PDF/OCR, Jira/Confluence, SQL, healthcare, code, multimodal), local `.ragforge/` file saving, and CLI save/resume. | Next | — |
+| **RF-005 (M2)** | Build the 1–5 risk calculator (`R1`–`R4`) and G1 readiness gate so risky or incomplete projects cannot skip ahead. | Planned | — |
+| **RF-006** | Add optional AI-assisted clarification (OpenAI & Google Gemini via LangChain) that asks follow-up questions without ever inventing facts. | Planned | — |
+| **RF-007** | Build the data-driven catalogues of RAG patterns (6 dimensions) and verified technology providers. | Planned | — |
+| **RF-008** | Build the rule engine that filters out impossible architectures and checks if a simpler non-RAG solution fits better. | Planned | — |
+| **RF-009 (M3)** | Build the transparent 0–5 weighted scoring engine, complexity penalty, and full decision audit trace. | Planned | — |
+| **RF-010A** | Add architecture approvals, change-impact reports, sanitized blueprint export (Markdown + Mermaid + SpecForge handoff bundle). | Planned | — |
+| **RF-010B** | Build the FastAPI backend and **React/Next.js Web Form UI** (deployable online and locally via `ragforge ui`). | Planned | — |
+| **RF-010C (M4)** | Package and validate the **Claude Code** and **Antigravity** plugins (`commands`, `skills`, `hooks`). | Planned | — |
+| **RF-011** | Run 3 real-world benchmark scenarios (HR Policy, Healthcare Research, Tech Docs), 9 security/negative tests, and package MVP 1 release. | Planned | — |
+| **RF-012 – RF-015** | **Phase 2:** Plug in the embedded, version-pinned **SpecForge CSEP execution kernel** under the hood for progressive spec-by-spec coding with Claude Code & Antigravity + RAG evaluation gates. | Phase 2 | — |
+
+---
+
+## Plain-Language Log of Work Completed
+
+### 2026-12-21 — `RF-001`: Product Blueprint & 7 Key Decisions Locked
+- Read the complete product specification and inspected the sibling **SpecForge** codebase.
+- Agreed on 7 foundational decisions (`docs/adr/ADR-001` through `ADR-007`):
+  - Everything is unified under **RAGForge AI** (`ragforge` package, `.ragforge/` state folder).
+  - MVP 1 ships **Python CLI + React/Next.js Web Form UI + Claude Code & Antigravity plugins**.
+  - Local project state is stored in Git-friendly YAML/JSON files.
+  - AI clarification uses LangChain structured output (**OpenAI** & **Google Gemini**) while keeping core decision logic 100% deterministic Python.
+  - Phase 2 embeds **SpecForge** behind a clean adapter so RAGForge AI works as a completely independent end-to-end product.
+
+### 2026-12-21 — `RF-002`: Project Home, Safety Defaults & Automated Quality Gate
+- **What we built:** Created an isolated Git repository (`RAGForge-AI` on GitHub), configured Python tooling (`uv`, `ruff`, strict `mypy`, `pytest`), added a GitHub Actions CI workflow, recorded all 7 ADRs, built a typed configuration loader that automatically redacts API keys and defaults to offline/localhost-only, and added starter CLI commands (`ragforge version`, `ragforge doctor`, `ragforge config show`).
+- **Why it matters:** Every future feature now starts with automated safety checks, zero risk of leaking API keys in logs or CLI output, and repeatable builds.
+- **Verification:** `6/6` tests passing, lint clean, strict type-checking clean, pushed to GitHub (`main`).
+
+### 2026-12-22 — `RF-003` (Milestone M1): Shared Data Language & Approval Guardrails
+- **What we built:**
+  - Created **16 strict data models** covering the entire lifecycle — from a project's initial discovery answers, data sources, and risk scores all the way to architecture candidates, decision traces, evaluation plans, approvals, and exported blueprints.
+  - Exported all **16 standard JSON Schema files** (`schemas/*.schema.json`) so the Python CLI, the upcoming Next.js Web UI, and the Claude Code / Antigravity plugins all speak the exact same validated data contract.
+  - Built **code-enforced workflow guardrails** (state machines) that physically block shortcuts — for example, a project cannot jump straight from `draft` to `approved`, a risk tier cannot be lowered without a signed override, and a blueprint cannot be exported unless a human owner approved the architecture.
+  - Added safe version checking and non-destructive schema migration support (`0.9.0 -> 1.0.0`) while rejecting unknown future breaking versions (`2.0.0`).
+- **Why it matters:** Think of `RF-003` as the **steel frame and building code** of RAGForge AI. Because every screen, CLI command, AI helper, and plugin will validate against these exact models, bad or unapproved data can never silently slip through.
+- **2026-12-27 Design Critique Upgrades (`ADR-008`):** Before freezing M1, added typed `ContradictionRecord`, `OpenQuestion`, `CostLatencyEstimate` (`low/expected/high` ranges), `graduation_triggers`, `validation_spikes`, `section_owners`, `engagement_mode` (`greenfield` vs. `brownfield_audit`), and optimistic concurrency `revision_etag` — plus locked in Two-Speed Discovery, Data-Reality Confidence Caps, and Dual-Loop Phase 2 CSEP + Empirical RAG Experiments.
+- **Verification:** Re-exported all 16 JSON Schemas and verified `ruff`, `mypy --strict`, and `pytest` cleanly before committing Milestone M1.

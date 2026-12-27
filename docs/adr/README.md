@@ -11,3 +11,4 @@ All material product and architectural decisions are recorded here with explicit
 | [ADR-005](ADR-005-sample-data-profiling-placement.md) | Retain `DataReadinessEvidence` Schemas in MVP 1; Defer Profiling (`DISC-001F`) to Phase 1.5 | Accepted | 2026-12-21 |
 | [ADR-006](ADR-006-specforge-blueprint-contract-alignment.md) | Blueprint Handoff Alignment with SpecForge Intake Artifacts | Accepted | 2026-12-21 |
 | [ADR-007](ADR-007-standalone-csep-execution-kernel.md) | Phase 2 Standalone CSEP Execution Kernel via Version-Pinned `specforge` Adapter | Accepted | 2026-12-21 |
+| [ADR-008](ADR-008-product-design-refinements.md) | Product Design Refinements (Two-Speed Discovery, Cost/Latency Ranges, Confidence Cap, Brownfield & Dual-Loop CSEP) | Accepted | 2026-12-27 |

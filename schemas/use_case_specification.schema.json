@@ -1,0 +1,1580 @@
+{
+  "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "description": "Recorded human owner/reviewer decision bound to an exact artifact version.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "approval_id": {
+          "minLength": 1,
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "revision_required",
+            "override_approved",
+            "superseded"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "gate": {
+          "enum": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5",
+            "G6",
+            "G7",
+            "G8",
+            "G9",
+            "G10"
+          ],
+          "title": "Gate",
+          "type": "string"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Hash"
+        },
+        "target_artifact_id": {
+          "minLength": 1,
+          "title": "Target Artifact Id",
+          "type": "string"
+        },
+        "target_artifact_type": {
+          "minLength": 1,
+          "title": "Target Artifact Type",
+          "type": "string"
+        },
+        "target_artifact_version": {
+          "minimum": 1,
+          "title": "Target Artifact Version",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "project_id",
+        "gate",
+        "target_artifact_type",
+        "target_artifact_id",
+        "target_artifact_version",
+        "decision",
+        "actor",
+        "rationale"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "ContradictionRecord": {
+      "additionalProperties": false,
+      "description": "Typed conflict between declared requirements or observed data evidence (Sec 3.2.5, 3.2.7).",
+      "properties": {
+        "contradiction_id": {
+          "minLength": 1,
+          "title": "Contradiction Id",
+          "type": "string"
+        },
+        "description": {
+          "minLength": 1,
+          "title": "Description",
+          "type": "string"
+        },
+        "fields": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "title": "Fields",
+          "type": "array"
+        },
+        "resolution_note": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolution Note"
+        },
+        "resolved": {
+          "default": false,
+          "title": "Resolved",
+          "type": "boolean"
+        },
+        "resolved_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved At"
+        },
+        "resolved_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Resolved By"
+        },
+        "severity": {
+          "default": "blocking",
+          "enum": [
+            "blocking",
+            "warning"
+          ],
+          "title": "Severity",
+          "type": "string"
+        }
+      },
+      "required": [
+        "contradiction_id",
+        "fields",
+        "description"
+      ],
+      "title": "ContradictionRecord",
+      "type": "object"
+    },
+    "DataReadinessEvidence": {
+      "additionalProperties": false,
+      "description": "Observed sample-profiling evidence contract (Sec 3.2.5; retained in MVP 1 per ADR-005).",
+      "properties": {
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "confidence": {
+          "default": "unknown",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "consent_actor": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Actor"
+        },
+        "consent_granted": {
+          "default": false,
+          "title": "Consent Granted",
+          "type": "boolean"
+        },
+        "consent_timestamp": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Consent Timestamp"
+        },
+        "contradictions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Contradictions",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "evidence_report_id": {
+          "minLength": 1,
+          "title": "Evidence Report Id",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "observed_properties": {
+          "additionalProperties": true,
+          "title": "Observed Properties",
+          "type": "object"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "retention_policy": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Retention Policy"
+        },
+        "sample_size": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Sample Size",
+          "type": "integer"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "source_ids": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Source Ids",
+          "type": "array"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_report_id",
+        "project_id"
+      ],
+      "title": "DataReadinessEvidence",
+      "type": "object"
+    },
+    "DataSource": {
+      "additionalProperties": false,
+      "description": "Structured inventory record for an enterprise data source (Sec 3.2.2B).",
+      "properties": {
+        "access_method": {
+          "default": "unknown",
+          "title": "Access Method",
+          "type": "string"
+        },
+        "acl_enforced": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Acl Enforced"
+        },
+        "category": {
+          "enum": [
+            "pdf",
+            "docx",
+            "txt",
+            "markdown",
+            "confluence",
+            "sharepoint",
+            "notion",
+            "jira",
+            "azure_devops",
+            "postgresql",
+            "sql_server",
+            "mysql",
+            "mongodb",
+            "dynamodb",
+            "github",
+            "gitlab",
+            "azure_blob",
+            "amazon_s3",
+            "rest_api",
+            "graphql_api",
+            "images",
+            "scans",
+            "audio",
+            "video",
+            "other"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "estimated_size": {
+          "default": "unknown",
+          "title": "Estimated Size",
+          "type": "string"
+        },
+        "growth_rate": {
+          "default": "unknown",
+          "title": "Growth Rate",
+          "type": "string"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Languages",
+          "type": "array"
+        },
+        "metadata_fields": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Metadata Fields",
+          "type": "array"
+        },
+        "modalities": {
+          "items": {
+            "enum": [
+              "text",
+              "tables",
+              "charts",
+              "images",
+              "scanned_pdf",
+              "code",
+              "structured_records",
+              "audio",
+              "video"
+            ],
+            "type": "string"
+          },
+          "title": "Modalities",
+          "type": "array"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "owner": {
+          "default": "unknown",
+          "title": "Owner",
+          "type": "string"
+        },
+        "quality_notes": {
+          "default": "",
+          "title": "Quality Notes",
+          "type": "string"
+        },
+        "residency": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Residency"
+        },
+        "source_id": {
+          "minLength": 1,
+          "title": "Source Id",
+          "type": "string"
+        },
+        "status": {
+          "default": "confirmed",
+          "enum": [
+            "confirmed",
+            "assumed",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "structure": {
+          "default": "unstructured",
+          "enum": [
+            "unstructured",
+            "semi_structured",
+            "structured",
+            "mixed"
+          ],
+          "title": "Structure",
+          "type": "string"
+        },
+        "update_frequency": {
+          "default": "unknown",
+          "enum": [
+            "static",
+            "scheduled_batch",
+            "incremental",
+            "event_driven",
+            "real_time",
+            "unknown"
+          ],
+          "title": "Update Frequency",
+          "type": "string"
+        },
+        "versioned": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Versioned"
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "category"
+      ],
+      "title": "DataSource",
+      "type": "object"
+    },
+    "EvidenceRecord": {
+      "additionalProperties": false,
+      "description": "Discrete attributed evidence item kept distinct from assumptions and declarations.",
+      "properties": {
+        "category": {
+          "enum": [
+            "user_declared",
+            "system_observed",
+            "assumption_inferred"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "evidence_id": {
+          "minLength": 1,
+          "title": "Evidence Id",
+          "type": "string"
+        },
+        "limitations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Limitations",
+          "type": "array"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer"
+        },
+        "sample_size": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sample Size"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "summary": {
+          "minLength": 1,
+          "title": "Summary",
+          "type": "string"
+        }
+      },
+      "required": [
+        "evidence_id",
+        "category",
+        "summary",
+        "source_ref"
+      ],
+      "title": "EvidenceRecord",
+      "type": "object"
+    },
+    "NonRAGAssessment": {
+      "additionalProperties": false,
+      "description": "Assessment of whether search, SQL, rules, or existing tools solve the problem without RAG.",
+      "properties": {
+        "alternatives_evaluated": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Alternatives Evaluated",
+          "type": "array"
+        },
+        "rag_justified": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rag Justified"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "title": "NonRAGAssessment",
+      "type": "object"
+    },
+    "OpenQuestion": {
+      "additionalProperties": false,
+      "description": "Tracked clarification item supporting AI follow-ups and per-section delegation.",
+      "properties": {
+        "answer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Answer"
+        },
+        "answered_at": {
+          "anyOf": [
+            {
+              "format": "date-time",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Answered At"
+        },
+        "answered_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Answered By"
+        },
+        "assigned_to": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Assigned To"
+        },
+        "blocking_gate": {
+          "anyOf": [
+            {
+              "enum": [
+                "G1",
+                "G2",
+                "G3",
+                "G4",
+                "G5",
+                "G6",
+                "G7",
+                "G8",
+                "G9",
+                "G10"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Blocking Gate"
+        },
+        "prompt": {
+          "minLength": 1,
+          "title": "Prompt",
+          "type": "string"
+        },
+        "question_id": {
+          "minLength": 1,
+          "title": "Question Id",
+          "type": "string"
+        },
+        "section": {
+          "anyOf": [
+            {
+              "enum": [
+                "A",
+                "B",
+                "C",
+                "D",
+                "E",
+                "F",
+                "G",
+                "H",
+                "I"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Section"
+        },
+        "source_ref": {
+          "minLength": 1,
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "status": {
+          "default": "open",
+          "enum": [
+            "open",
+            "answered",
+            "deferred_with_exception"
+          ],
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "question_id",
+        "prompt",
+        "source_ref"
+      ],
+      "title": "OpenQuestion",
+      "type": "object"
+    },
+    "ProvenanceRecord": {
+      "additionalProperties": false,
+      "description": "Tracks origin, evidence category, confidence, and review attribution for any fact.",
+      "properties": {
+        "category": {
+          "enum": [
+            "user_declared",
+            "system_observed",
+            "assumption_inferred"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "notes": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Notes"
+        },
+        "prompting_answer_ref": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Prompting Answer Ref"
+        },
+        "recorded_at": {
+          "format": "date-time",
+          "title": "Recorded At",
+          "type": "string"
+        },
+        "reviewer": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Reviewer"
+        },
+        "source": {
+          "minLength": 1,
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category",
+        "source"
+      ],
+      "title": "ProvenanceRecord",
+      "type": "object"
+    },
+    "QualityTarget": {
+      "additionalProperties": false,
+      "description": "Explicit per-metric quality target keeping retrieval, grounding, and citations distinct.",
+      "properties": {
+        "evaluation_owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Evaluation Owner"
+        },
+        "metric_name": {
+          "minLength": 1,
+          "title": "Metric Name",
+          "type": "string"
+        },
+        "rationale": {
+          "default": "",
+          "title": "Rationale",
+          "type": "string"
+        },
+        "status": {
+          "default": "unknown",
+          "enum": [
+            "confirmed",
+            "assumed",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "target_value": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Target Value"
+        },
+        "unit": {
+          "default": "ratio",
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric_name"
+      ],
+      "title": "QualityTarget",
+      "type": "object"
+    },
+    "Requirement": {
+      "additionalProperties": false,
+      "description": "Typed, provenance-attributed requirement record (Sec 3.2.6).",
+      "properties": {
+        "confidence": {
+          "default": "medium",
+          "enum": [
+            "high",
+            "medium",
+            "low",
+            "unknown"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "field_name": {
+          "minLength": 1,
+          "title": "Field Name",
+          "type": "string"
+        },
+        "field_type": {
+          "minLength": 1,
+          "title": "Field Type",
+          "type": "string"
+        },
+        "hard_constraint": {
+          "default": false,
+          "title": "Hard Constraint",
+          "type": "boolean"
+        },
+        "last_updated": {
+          "format": "date-time",
+          "title": "Last Updated",
+          "type": "string"
+        },
+        "mandatory": {
+          "default": false,
+          "title": "Mandatory",
+          "type": "boolean"
+        },
+        "provenance": {
+          "$ref": "#/$defs/ProvenanceRecord"
+        },
+        "requirement_id": {
+          "minLength": 1,
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "section": {
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I"
+          ],
+          "title": "Section",
+          "type": "string"
+        },
+        "status": {
+          "default": "confirmed",
+          "enum": [
+            "confirmed",
+            "assumed",
+            "unknown",
+            "not_applicable"
+          ],
+          "title": "Status",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "requirement_id",
+        "section",
+        "field_name",
+        "field_type",
+        "provenance"
+      ],
+      "title": "Requirement",
+      "type": "object"
+    },
+    "RiskAssessment": {
+      "additionalProperties": false,
+      "description": "Consequence-based risk classification translating harms into hard constraints.",
+      "properties": {
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "assessment_id": {
+          "minLength": 1,
+          "title": "Assessment Id",
+          "type": "string"
+        },
+        "computed_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "Computed Tier",
+          "type": "string"
+        },
+        "concrete_harms": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Concrete Harms",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "dimensions": {
+          "$ref": "#/$defs/RiskDimensionScores"
+        },
+        "effective_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "Effective Tier",
+          "type": "string"
+        },
+        "mandatory_safeguards": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mandatory Safeguards",
+          "type": "array"
+        },
+        "mitigations": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Mitigations",
+          "type": "array"
+        },
+        "overrides": {
+          "items": {
+            "$ref": "#/$defs/RiskOverride"
+          },
+          "title": "Overrides",
+          "type": "array"
+        },
+        "prohibited_uses": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Prohibited Uses",
+          "type": "array"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "required_reviewers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Required Reviewers",
+          "type": "array"
+        },
+        "review_owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Review Owner"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "assessment_id",
+        "project_id",
+        "dimensions",
+        "computed_tier",
+        "effective_tier",
+        "rationale"
+      ],
+      "title": "RiskAssessment",
+      "type": "object"
+    },
+    "RiskDimensionScores": {
+      "additionalProperties": false,
+      "description": "Consequence-of-failure 1\u20135 rubric (Sec 3.2.2E & 3.2.4).",
+      "properties": {
+        "data_sensitivity": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Data Sensitivity",
+          "type": "integer"
+        },
+        "irreversibility": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Irreversibility",
+          "type": "integer"
+        },
+        "lack_of_human_oversight": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Lack Of Human Oversight",
+          "type": "integer"
+        },
+        "likelihood_of_reliance": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Likelihood Of Reliance",
+          "type": "integer"
+        },
+        "population_affected": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Population Affected",
+          "type": "integer"
+        },
+        "severity": {
+          "maximum": 5,
+          "minimum": 1,
+          "title": "Severity",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "severity",
+        "likelihood_of_reliance",
+        "population_affected",
+        "data_sensitivity",
+        "irreversibility",
+        "lack_of_human_oversight"
+      ],
+      "title": "RiskDimensionScores",
+      "type": "object"
+    },
+    "RiskOverride": {
+      "additionalProperties": false,
+      "description": "Auditable override record when an owner adjusts a provisional risk tier.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "approved_by": {
+          "minLength": 1,
+          "title": "Approved By",
+          "type": "string"
+        },
+        "from_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "From Tier",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "to_tier": {
+          "enum": [
+            "R1",
+            "R2",
+            "R3",
+            "R4"
+          ],
+          "title": "To Tier",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_tier",
+        "to_tier",
+        "actor",
+        "approved_by",
+        "rationale"
+      ],
+      "title": "RiskOverride",
+      "type": "object"
+    },
+    "StateTransitionRecord": {
+      "additionalProperties": false,
+      "description": "Immutable audit entry for any lifecycle state change.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "from_state": {
+          "minLength": 1,
+          "title": "From State",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "to_state": {
+          "minLength": 1,
+          "title": "To State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_state",
+        "to_state",
+        "actor",
+        "reason"
+      ],
+      "title": "StateTransitionRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/use_case_specification.schema.json",
+  "additionalProperties": false,
+  "description": "Canonical versioned RAG Use Case Specification (Sec 3.2.6, 17.4).",
+  "properties": {
+    "approval": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Approval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "budget_constraints": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "title": "Budget Constraints",
+      "type": "array"
+    },
+    "business_objective": {
+      "default": "",
+      "title": "Business Objective",
+      "type": "string"
+    },
+    "contradictions": {
+      "items": {
+        "$ref": "#/$defs/ContradictionRecord"
+      },
+      "title": "Contradictions",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "current_architecture_summary": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current Architecture Summary"
+    },
+    "data_readiness": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/DataReadinessEvidence"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "deployment_constraints": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "title": "Deployment Constraints",
+      "type": "array"
+    },
+    "evidence_records": {
+      "items": {
+        "$ref": "#/$defs/EvidenceRecord"
+      },
+      "title": "Evidence Records",
+      "type": "array"
+    },
+    "expected_answers": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Expected Answers",
+      "type": "array"
+    },
+    "failure_consequences": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failure Consequences",
+      "type": "array"
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/StateTransitionRecord"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "human_oversight": {
+      "default": "",
+      "title": "Human Oversight",
+      "type": "string"
+    },
+    "modalities": {
+      "items": {
+        "enum": [
+          "text",
+          "tables",
+          "charts",
+          "images",
+          "scanned_pdf",
+          "code",
+          "structured_records",
+          "audio",
+          "video"
+        ],
+        "type": "string"
+      },
+      "title": "Modalities",
+      "type": "array"
+    },
+    "non_rag_alternatives": {
+      "$ref": "#/$defs/NonRAGAssessment"
+    },
+    "owner": {
+      "minLength": 1,
+      "title": "Owner",
+      "type": "string"
+    },
+    "performance_constraints": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "title": "Performance Constraints",
+      "type": "array"
+    },
+    "personas": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Personas",
+      "type": "array"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "quality_targets": {
+      "items": {
+        "$ref": "#/$defs/QualityTarget"
+      },
+      "title": "Quality Targets",
+      "type": "array"
+    },
+    "query_taxonomy": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Query Taxonomy",
+      "type": "array"
+    },
+    "representative_queries": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Representative Queries",
+      "type": "array"
+    },
+    "requirements": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "title": "Requirements",
+      "type": "array"
+    },
+    "risk_assessment": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/RiskAssessment"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "section_owners": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "propertyNames": {
+        "enum": [
+          "A",
+          "B",
+          "C",
+          "D",
+          "E",
+          "F",
+          "G",
+          "H",
+          "I"
+        ]
+      },
+      "title": "Section Owners",
+      "type": "object"
+    },
+    "security_constraints": {
+      "items": {
+        "$ref": "#/$defs/Requirement"
+      },
+      "title": "Security Constraints",
+      "type": "array"
+    },
+    "source_inventory": {
+      "items": {
+        "$ref": "#/$defs/DataSource"
+      },
+      "title": "Source Inventory",
+      "type": "array"
+    },
+    "specification_id": {
+      "minLength": 1,
+      "title": "Specification Id",
+      "type": "string"
+    },
+    "specification_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Specification Version",
+      "type": "integer"
+    },
+    "state": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "clarification_required",
+        "ready_for_review",
+        "approved",
+        "blocked",
+        "superseded"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "success_metrics": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Success Metrics",
+      "type": "array"
+    },
+    "unresolved_questions": {
+      "items": {
+        "$ref": "#/$defs/OpenQuestion"
+      },
+      "title": "Unresolved Questions",
+      "type": "array"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    },
+    "use_cases": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Use Cases",
+      "type": "array"
+    }
+  },
+  "required": [
+    "project_id",
+    "specification_id",
+    "owner"
+  ],
+  "title": "UseCaseSpecification",
+  "type": "object"
+}

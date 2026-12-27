@@ -1,0 +1,617 @@
+{
+  "$defs": {
+    "Approval": {
+      "additionalProperties": false,
+      "description": "Recorded human owner/reviewer decision bound to an exact artifact version.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "approval_id": {
+          "minLength": 1,
+          "title": "Approval Id",
+          "type": "string"
+        },
+        "artifact_version": {
+          "default": 1,
+          "minimum": 1,
+          "title": "Artifact Version",
+          "type": "integer"
+        },
+        "conditions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Conditions",
+          "type": "array"
+        },
+        "created_at": {
+          "format": "date-time",
+          "title": "Created At",
+          "type": "string"
+        },
+        "decided_at": {
+          "format": "date-time",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "revision_required",
+            "override_approved",
+            "superseded"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "evidence_refs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Evidence Refs",
+          "type": "array"
+        },
+        "gate": {
+          "enum": [
+            "G1",
+            "G2",
+            "G3",
+            "G4",
+            "G5",
+            "G6",
+            "G7",
+            "G8",
+            "G9",
+            "G10"
+          ],
+          "title": "Gate",
+          "type": "string"
+        },
+        "project_id": {
+          "minLength": 1,
+          "title": "Project Id",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "schema_version": {
+          "default": "1.0.0",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_hash": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Snapshot Hash"
+        },
+        "target_artifact_id": {
+          "minLength": 1,
+          "title": "Target Artifact Id",
+          "type": "string"
+        },
+        "target_artifact_type": {
+          "minLength": 1,
+          "title": "Target Artifact Type",
+          "type": "string"
+        },
+        "target_artifact_version": {
+          "minimum": 1,
+          "title": "Target Artifact Version",
+          "type": "integer"
+        },
+        "updated_at": {
+          "format": "date-time",
+          "title": "Updated At",
+          "type": "string"
+        }
+      },
+      "required": [
+        "approval_id",
+        "project_id",
+        "gate",
+        "target_artifact_type",
+        "target_artifact_id",
+        "target_artifact_version",
+        "decision",
+        "actor",
+        "rationale"
+      ],
+      "title": "Approval",
+      "type": "object"
+    },
+    "ArchitectureCandidate": {
+      "additionalProperties": false,
+      "description": "Composable candidate architecture across the 6 strategy dimensions (Sec 5, 17.5).",
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "candidate_id": {
+          "minLength": 1,
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "complexity_penalty": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Complexity Penalty",
+          "type": "number"
+        },
+        "cost_latency_estimate": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CostLatencyEstimate"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "dimension_scores": {
+          "items": {
+            "$ref": "#/$defs/DimensionScore"
+          },
+          "title": "Dimension Scores",
+          "type": "array"
+        },
+        "exclusions": {
+          "items": {
+            "$ref": "#/$defs/ConstraintExclusion"
+          },
+          "title": "Exclusions",
+          "type": "array"
+        },
+        "graduation_triggers": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Graduation Triggers",
+          "type": "array"
+        },
+        "hard_constraints_passed": {
+          "default": true,
+          "title": "Hard Constraints Passed",
+          "type": "boolean"
+        },
+        "is_non_rag": {
+          "default": false,
+          "title": "Is Non Rag",
+          "type": "boolean"
+        },
+        "is_simple_baseline": {
+          "default": false,
+          "title": "Is Simple Baseline",
+          "type": "boolean"
+        },
+        "name": {
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "net_heuristic_score": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Net Heuristic Score",
+          "type": "number"
+        },
+        "orchestration_framework": {
+          "default": "langchain",
+          "enum": [
+            "none",
+            "python_pipeline",
+            "langchain",
+            "langgraph"
+          ],
+          "title": "Orchestration Framework",
+          "type": "string"
+        },
+        "patterns_by_dimension": {
+          "additionalProperties": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "propertyNames": {
+            "enum": [
+              "retrieval_architecture",
+              "query_transformation",
+              "retrieval_enhancement",
+              "orchestration",
+              "knowledge_modality",
+              "reasoning_pattern"
+            ]
+          },
+          "title": "Patterns By Dimension",
+          "type": "object"
+        },
+        "provider_recommendations": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Provider Recommendations",
+          "type": "object"
+        },
+        "risks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Risks",
+          "type": "array"
+        },
+        "tradeoffs": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Tradeoffs",
+          "type": "array"
+        },
+        "weighted_score": {
+          "default": 0.0,
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Weighted Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "candidate_id",
+        "name"
+      ],
+      "title": "ArchitectureCandidate",
+      "type": "object"
+    },
+    "ConstraintExclusion": {
+      "additionalProperties": false,
+      "description": "Explicit hard-constraint rejection record with rule ID and evidence.",
+      "properties": {
+        "candidate_id": {
+          "minLength": 1,
+          "title": "Candidate Id",
+          "type": "string"
+        },
+        "evidence": {
+          "minLength": 1,
+          "title": "Evidence",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "requirement_id": {
+          "minLength": 1,
+          "title": "Requirement Id",
+          "type": "string"
+        },
+        "rule_id": {
+          "minLength": 1,
+          "title": "Rule Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "requirement_id",
+        "candidate_id",
+        "reason",
+        "evidence"
+      ],
+      "title": "ConstraintExclusion",
+      "type": "object"
+    },
+    "CostLatencyEstimate": {
+      "additionalProperties": false,
+      "description": "Deterministic back-of-the-envelope cost and latency planning budget (ADR-008).",
+      "properties": {
+        "assumptions": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Assumptions",
+          "type": "array"
+        },
+        "cost_breakdown_usd": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Cost Breakdown Usd",
+          "type": "object"
+        },
+        "is_planning_estimate": {
+          "const": true,
+          "default": true,
+          "title": "Is Planning Estimate",
+          "type": "boolean"
+        },
+        "monthly_cost_usd": {
+          "$ref": "#/$defs/RangeEstimate"
+        },
+        "p95_latency_ms": {
+          "$ref": "#/$defs/RangeEstimate"
+        },
+        "stage_latency_breakdown_ms": {
+          "additionalProperties": {
+            "type": "number"
+          },
+          "title": "Stage Latency Breakdown Ms",
+          "type": "object"
+        }
+      },
+      "required": [
+        "monthly_cost_usd",
+        "p95_latency_ms"
+      ],
+      "title": "CostLatencyEstimate",
+      "type": "object"
+    },
+    "DimensionScore": {
+      "additionalProperties": false,
+      "description": "Single weighted heuristic dimension score (0\u20135 scale; never measured quality).",
+      "properties": {
+        "dimension": {
+          "enum": [
+            "functional_fit",
+            "quality_potential",
+            "data_compatibility",
+            "security_governance",
+            "scalability_reliability",
+            "latency_cost",
+            "operational_simplicity"
+          ],
+          "title": "Dimension",
+          "type": "string"
+        },
+        "rationale": {
+          "minLength": 1,
+          "title": "Rationale",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 5.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        },
+        "weight": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Weight",
+          "type": "number"
+        }
+      },
+      "required": [
+        "dimension",
+        "weight",
+        "score",
+        "rationale"
+      ],
+      "title": "DimensionScore",
+      "type": "object"
+    },
+    "RangeEstimate": {
+      "additionalProperties": false,
+      "description": "Low / expected / high planning range (never presented as a measured SLA).",
+      "properties": {
+        "expected": {
+          "minimum": 0.0,
+          "title": "Expected",
+          "type": "number"
+        },
+        "high": {
+          "minimum": 0.0,
+          "title": "High",
+          "type": "number"
+        },
+        "low": {
+          "minimum": 0.0,
+          "title": "Low",
+          "type": "number"
+        },
+        "unit": {
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "low",
+        "expected",
+        "high",
+        "unit"
+      ],
+      "title": "RangeEstimate",
+      "type": "object"
+    },
+    "StateTransitionRecord": {
+      "additionalProperties": false,
+      "description": "Immutable audit entry for any lifecycle state change.",
+      "properties": {
+        "actor": {
+          "minLength": 1,
+          "title": "Actor",
+          "type": "string"
+        },
+        "from_state": {
+          "minLength": 1,
+          "title": "From State",
+          "type": "string"
+        },
+        "reason": {
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        },
+        "timestamp": {
+          "format": "date-time",
+          "title": "Timestamp",
+          "type": "string"
+        },
+        "to_state": {
+          "minLength": 1,
+          "title": "To State",
+          "type": "string"
+        }
+      },
+      "required": [
+        "from_state",
+        "to_state",
+        "actor",
+        "reason"
+      ],
+      "title": "StateTransitionRecord",
+      "type": "object"
+    }
+  },
+  "$id": "https://ragforge.ai/schemas/1.0.0/architecture_decision.schema.json",
+  "additionalProperties": false,
+  "description": "Versioned ADR capturing the selected architecture and owner approval (Sec 5.6, 17.7).",
+  "properties": {
+    "alternatives_considered": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Alternatives Considered",
+      "type": "array"
+    },
+    "approval": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Approval"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "artifact_version": {
+      "default": 1,
+      "minimum": 1,
+      "title": "Artifact Version",
+      "type": "integer"
+    },
+    "assumptions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Assumptions",
+      "type": "array"
+    },
+    "created_at": {
+      "format": "date-time",
+      "title": "Created At",
+      "type": "string"
+    },
+    "decision_id": {
+      "minLength": 1,
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/StateTransitionRecord"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "mitigations": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Mitigations",
+      "type": "array"
+    },
+    "project_id": {
+      "minLength": 1,
+      "title": "Project Id",
+      "type": "string"
+    },
+    "provider_selections": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "title": "Provider Selections",
+      "type": "object"
+    },
+    "rationale": {
+      "minLength": 1,
+      "title": "Rationale",
+      "type": "string"
+    },
+    "risks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Risks",
+      "type": "array"
+    },
+    "schema_version": {
+      "default": "1.0.0",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "selected_candidate": {
+      "$ref": "#/$defs/ArchitectureCandidate"
+    },
+    "state": {
+      "default": "proposed",
+      "enum": [
+        "proposed",
+        "under_review",
+        "approved",
+        "rejected",
+        "revision_required"
+      ],
+      "title": "State",
+      "type": "string"
+    },
+    "title": {
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "trace_id": {
+      "minLength": 1,
+      "title": "Trace Id",
+      "type": "string"
+    },
+    "updated_at": {
+      "format": "date-time",
+      "title": "Updated At",
+      "type": "string"
+    }
+  },
+  "required": [
+    "decision_id",
+    "project_id",
+    "title",
+    "trace_id",
+    "selected_candidate",
+    "rationale"
+  ],
+  "title": "ArchitectureDecision",
+  "type": "object"
+}

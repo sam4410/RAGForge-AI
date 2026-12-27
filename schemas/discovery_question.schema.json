@@ -1,0 +1,116 @@
+{
+  "$id": "https://ragforge.ai/schemas/1.0.0/discovery_question.schema.json",
+  "additionalProperties": false,
+  "description": "Data-driven intake questionnaire definition (Sec 3.2.2, 17.6).",
+  "properties": {
+    "allow_not_applicable": {
+      "default": true,
+      "title": "Allow Not Applicable",
+      "type": "boolean"
+    },
+    "allow_unknown": {
+      "default": true,
+      "title": "Allow Unknown",
+      "type": "boolean"
+    },
+    "allowed_values": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Allowed Values",
+      "type": "array"
+    },
+    "help_text": {
+      "default": "",
+      "title": "Help Text",
+      "type": "string"
+    },
+    "input_type": {
+      "enum": [
+        "text",
+        "textarea",
+        "single_select",
+        "multi_select",
+        "boolean",
+        "number",
+        "scale_1_5",
+        "structured_list"
+      ],
+      "title": "Input Type",
+      "type": "string"
+    },
+    "is_core": {
+      "default": true,
+      "title": "Is Core",
+      "type": "boolean"
+    },
+    "prompt": {
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+    },
+    "question_id": {
+      "minLength": 1,
+      "title": "Question Id",
+      "type": "string"
+    },
+    "required": {
+      "default": false,
+      "title": "Required",
+      "type": "boolean"
+    },
+    "section": {
+      "enum": [
+        "A",
+        "B",
+        "C",
+        "D",
+        "E",
+        "F",
+        "G",
+        "H",
+        "I"
+      ],
+      "title": "Section",
+      "type": "string"
+    },
+    "target_requirement_field": {
+      "minLength": 1,
+      "title": "Target Requirement Field",
+      "type": "string"
+    },
+    "validation_rule": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Validation Rule"
+    },
+    "visibility_predicate": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Visibility Predicate"
+    }
+  },
+  "required": [
+    "question_id",
+    "section",
+    "prompt",
+    "input_type",
+    "target_requirement_field"
+  ],
+  "title": "DiscoveryQuestion",
+  "type": "object"
+}
