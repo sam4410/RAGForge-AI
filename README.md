@@ -11,7 +11,8 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-001` Repository assessment, gap analysis, and locked ADRs (`ADR-001`–`ADR-007`) — **Completed**
 - `RF-002` Project foundation, CI checks, typed configuration, and ADRs — **Completed & Pushed**
 - `RF-003` Canonical schemas, JSON Schema export, state machines, and `ADR-008` refinements (Milestone M1) — **Completed & Pushed**
-- `RF-004` Adaptive 9-section questionnaire, 7 conditional branches, `.ragforge/` FileStore, and `discover` CLI — **Completed (Verified)**
+- `RF-004` Adaptive 9-section questionnaire, 7 conditional branches, `.ragforge/` FileStore, and `discover` CLI — **Completed & Pushed**
+- `RF-005` Deterministic 1–5 risk rubric, contradiction detection, G1 gate, and immutable snapshots (Milestone M2) — **Completed & Pushed**
 
 ## Local Development Setup
 

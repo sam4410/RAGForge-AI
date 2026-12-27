@@ -17,6 +17,7 @@ from ragforge.domain import (
     EngagementMode,
     QuestionnaireSection,
     RequirementStatus,
+    RiskTier,
 )
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
@@ -30,9 +31,13 @@ app = typer.Typer(
 config_app = typer.Typer(help="Inspect validated runtime configuration (secrets redacted).")
 schemas_app = typer.Typer(help="Export and inspect canonical RAGForge AI JSON Schemas.")
 discover_app = typer.Typer(help="Run adaptive RAGForge Discover intake with save/resume.")
+risk_app = typer.Typer(help="Assess consequence-based risk tiers (R1–R4) and auditable overrides.")
+gate_app = typer.Typer(help="Evaluate G1 completeness gates, resolve contradictions, and approve.")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
+app.add_typer(risk_app, name="risk")
+app.add_typer(gate_app, name="gate")
 
 console = Console()
 
@@ -326,6 +331,180 @@ def discover_assign_section_cmd(
         typer.echo(json.dumps(owners, indent=2))
         return
     console.print(f"Assigned section [bold]{sec}[/bold] to {assignee}")
+
+
+@risk_app.command("assess")
+def risk_assess_cmd(
+    actor: str = typer.Option("owner", "--actor", help="Actor executing risk assessment."),
+    review_owner: str | None = typer.Option(
+        None, "--review-owner", help="Named risk reviewer (mandatory for R3/R4)."
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Compute deterministic R1–R4 risk classification from E1–E6 consequence ratings."""
+    try:
+        assessment = _discovery_service(workspace).assess_risk(
+            actor=actor, review_owner=review_owner
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(assessment.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Risk tier: [bold]{assessment.effective_tier}[/bold] "
+        f"(computed={assessment.computed_tier}) — reviewers={assessment.required_reviewers}"
+    )
+
+
+@risk_app.command("override")
+def risk_override_cmd(
+    to_tier: str = typer.Option(..., "--to-tier", help="Target risk tier: R1 | R2 | R3 | R4."),
+    actor: str = typer.Option(..., "--actor", help="Actor requesting override."),
+    approved_by: str = typer.Option(..., "--approved-by", help="Approving reviewer identity."),
+    rationale: str = typer.Option(..., "--rationale", help="Audit rationale for the override."),
+    review_owner: str | None = typer.Option(None, "--review-owner", help="Optional reviewer owner."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Apply an auditable risk-tier override (independent reviewer required for R3/R4 downgrades)."""
+    upper = to_tier.upper()
+    if upper not in {"R1", "R2", "R3", "R4"}:
+        typer.echo(f"Invalid --to-tier '{to_tier}'; expected R1, R2, R3, or R4", err=True)
+        raise typer.Exit(code=1)
+    tier: RiskTier = upper  # type: ignore[assignment]
+    try:
+        assessment = _discovery_service(workspace).override_risk(
+            to_tier=tier,
+            actor=actor,
+            approved_by=approved_by,
+            rationale=rationale,
+            review_owner=review_owner,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(assessment.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Risk overridden to [bold]{assessment.effective_tier}[/bold] "
+        f"(computed={assessment.computed_tier}, approved_by={approved_by})"
+    )
+
+
+@gate_app.command("check-g1")
+def gate_check_g1_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Evaluate all eight G1 Discovery exit criteria (`G1-01`–`G1-08`). Exits 2 when blocked."""
+    try:
+        report = _discovery_service(workspace).evaluate_g1()
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        table = Table(title=f"G1 Discovery Gate — {'PASSED' if report.passed else 'BLOCKED'}")
+        table.add_column("Check", style="cyan")
+        table.add_column("Pass")
+        table.add_column("Details")
+        for check in report.checks:
+            table.add_row(check.check_id, "yes" if check.passed else "NO", check.details)
+        console.print(table)
+
+    if not report.passed:
+        raise typer.Exit(code=2)
+
+
+@gate_app.command("resolve-contradiction")
+def gate_resolve_contradiction_cmd(
+    contradiction_id: str = typer.Argument(..., help="Contradiction ID to resolve."),
+    note: str = typer.Option(..., "--note", help="Audit explanation of how it was resolved."),
+    resolved_by: str = typer.Option(..., "--by", help="Actor resolving the contradiction."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Mark a blocking discovery contradiction resolved with audit attribution."""
+    try:
+        record = _discovery_service(workspace).resolve_contradiction(
+            contradiction_id, resolution_note=note, resolved_by=resolved_by
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(record.model_dump_json(indent=2))
+        return
+    console.print(f"Resolved contradiction [bold]{record.contradiction_id}[/bold] by {resolved_by}")
+
+
+@gate_app.command("approve-g1")
+def gate_approve_g1_cmd(
+    actor: str = typer.Option(..., "--actor", help="Owner identity approving G1."),
+    rationale: str = typer.Option(..., "--rationale", help="Explicit approval rationale."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Approve G1 Discovery baseline and write an immutable versioned snapshot."""
+    try:
+        approved_spec, snapshot_path = _discovery_service(workspace).approve_g1(
+            actor=actor, rationale=rationale
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "specification_id": approved_spec.specification_id,
+                    "version": approved_spec.specification_version,
+                    "state": approved_spec.state,
+                    "snapshot_path": snapshot_path,
+                    "snapshot_hash": approved_spec.approval.snapshot_hash
+                    if approved_spec.approval
+                    else None,
+                },
+                indent=2,
+            )
+        )
+        return
+    console.print(
+        f"Approved G1 baseline [bold]v{approved_spec.specification_version}[/bold] -> {snapshot_path}"
+    )
+
+
+@gate_app.command("reopen-g1")
+def gate_reopen_g1_cmd(
+    actor: str = typer.Option(..., "--actor", help="Actor initiating revision."),
+    reason: str = typer.Option(..., "--reason", help="Change reason for superseding baseline."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Supersede an approved G1 baseline to start a new draft version (v+1)."""
+    try:
+        revised = _discovery_service(workspace).reopen_for_revision(actor=actor, reason=reason)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(revised.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Reopened discovery as draft [bold]v{revised.specification_version}[/bold] "
+        "(prior snapshot preserved)."
+    )
 
 
 def main() -> None:
