@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import tempfile
+import time
 from pathlib import Path
 
 from ragforge import WORKSPACE_DIR_NAME
@@ -37,7 +38,15 @@ def _atomic_write_text(path: Path, content: str) -> None:
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
             handle.write(content)
-        tmp_path.replace(path)
+        # Retry briefly on transient Windows AV/indexer file-handle locks during atomic replace.
+        for attempt in range(5):
+            try:
+                tmp_path.replace(path)
+                break
+            except PermissionError:
+                if attempt == 4:
+                    raise
+                time.sleep(0.01 * (2**attempt))
     except Exception:
         tmp_path.unlink(missing_ok=True)
         raise

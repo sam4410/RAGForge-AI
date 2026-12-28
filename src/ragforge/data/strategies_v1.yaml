@@ -1,0 +1,667 @@
+catalog_version: "1.0.0"
+strategies:
+  # ============================================================
+  # Dimension 1: retrieval_architecture
+  # ============================================================
+  - strategy_id: "vector_dense_rag"
+    name: "Dense Vector RAG (Baseline)"
+    dimension: "retrieval_architecture"
+    description: "Standard semantic embedding similarity search over chunked documents."
+    capabilities: ["semantic_retrieval", "metadata_filtering"]
+    when_to_use:
+      - "Straightforward factual Q&A over well-structured text documents"
+      - "Minimal viable RAG baseline before adding complexity"
+    when_not_to_use:
+      - "Exact ID, SKU, or error-code lookups dominate queries"
+      - "Answers require transactional SQL aggregations"
+    compatible_with:
+      - "no_query_transform"
+      - "query_rewriting"
+      - "multi_query_rag"
+      - "hyde"
+      - "self_query_metadata"
+      - "no_enhancement"
+      - "reranking_rag"
+      - "parent_child_retrieval"
+      - "contextual_retrieval"
+      - "contextual_compression"
+      - "sequential_chain"
+      - "router_rag"
+      - "corrective_rag"
+    incompatible_with: []
+    requires: []
+    complexity_level: 1
+    benefits: ["Lowest operational overhead", "Fastest time to first measurable baseline"]
+    costs: ["Misses exact identifiers/acronyms without lexical matching"]
+    required_metrics: ["recall_at_k", "groundedness", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "lexical_bm25_search"
+    name: "Lexical / BM25 Search (Non-RAG Baseline)"
+    dimension: "retrieval_architecture"
+    description: "Keyword and inverted-index BM25 retrieval without vector embeddings."
+    capabilities: ["lexical_retrieval", "exact_term_matching", "metadata_filtering"]
+    when_to_use:
+      - "Exact term, error-code, or SKU lookup where semantic paraphrasing is minimal"
+      - "Non-RAG baseline when enterprise search already satisfies user intent"
+    when_not_to_use:
+      - "Heavy synonym or conceptual phrasing mismatch"
+    compatible_with:
+      - "no_query_transform"
+      - "query_rewriting"
+      - "no_enhancement"
+      - "reranking_rag"
+      - "sequential_chain"
+      - "router_rag"
+    incompatible_with: ["hyde"]
+    requires: []
+    complexity_level: 1
+    benefits: ["Sub-100ms latency", "Deterministic exact keyword matching", "Zero embedding cost"]
+    costs: ["Weak on conceptual/paraphrased semantic questions"]
+    required_metrics: ["recall_at_k", "mrr"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "hybrid_rag"
+    name: "Hybrid Retrieval (Dense + Lexical BM25 + RRF)"
+    dimension: "retrieval_architecture"
+    description: "Combines semantic vector search and lexical BM25/sparse search fused via Reciprocal Rank Fusion."
+    capabilities: ["semantic_retrieval", "lexical_retrieval", "exact_term_matching", "metadata_filtering"]
+    when_to_use:
+      - "Both exact terminology/policy IDs and semantic similarity matter"
+      - "Enterprise policy, technical documentation, and support corpora"
+    when_not_to_use:
+      - "Purely structured SQL analytics with no unstructured text"
+    compatible_with:
+      - "no_query_transform"
+      - "query_rewriting"
+      - "multi_query_rag"
+      - "hyde"
+      - "self_query_metadata"
+      - "no_enhancement"
+      - "reranking_rag"
+      - "parent_child_retrieval"
+      - "hierarchical_retrieval"
+      - "contextual_retrieval"
+      - "contextual_compression"
+      - "sequential_chain"
+      - "router_rag"
+      - "corrective_rag"
+      - "agentic_rag"
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Stronger recall on exact codes + semantic phrasing", "Proven enterprise default"]
+    costs: ["Sparse+dense indexing and fusion tuning overhead"]
+    required_metrics: ["recall_at_k", "ndcg", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "graph_rag"
+    name: "Knowledge Graph RAG"
+    dimension: "retrieval_architecture"
+    description: "Entity extraction, relationship graph traversal, and optional community summaries."
+    capabilities: ["entity_traversal", "multi_hop_linking", "global_corpus_synthesis"]
+    when_to_use:
+      - "Questions hinge on explicit multi-hop entity relationships or global corpus themes"
+    when_not_to_use:
+      - "Simple single-document factual lookup"
+      - "Tight budget or lean 1-2 engineer ops team without graph expertise"
+    compatible_with:
+      - "query_rewriting"
+      - "reranking_rag"
+      - "router_rag"
+      - "agentic_rag"
+      - "multi_hop_rag"
+      - "global_synthesis"
+    incompatible_with: ["no_query_transform"]
+    requires: []
+    complexity_level: 4
+    benefits: ["Captures explicit multi-hop entity connections and corpus-level structure"]
+    costs: ["High ingestion/extraction cost", "Graph schema maintenance and operational burden"]
+    required_metrics: ["recall_at_k", "faithfulness", "entity_coverage"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "graph_vector_hybrid"
+    name: "Graph + Vector Hybrid RAG"
+    dimension: "retrieval_architecture"
+    description: "Combines semantic/hybrid document retrieval with entity-relationship graph traversal."
+    capabilities: ["semantic_retrieval", "lexical_retrieval", "entity_traversal", "multi_hop_linking", "metadata_filtering"]
+    when_to_use:
+      - "Multi-hop research intelligence (e.g., clinical papers, linked policies, dependency graphs)"
+      - "Questions require both verbatim document passages and cross-entity relationships"
+    when_not_to_use:
+      - "Simple FAQ or strict sub-800ms latency budgets"
+    compatible_with:
+      - "query_rewriting"
+      - "multi_query_rag"
+      - "reranking_rag"
+      - "parent_child_retrieval"
+      - "router_rag"
+      - "corrective_rag"
+      - "agentic_rag"
+      - "multi_hop_rag"
+      - "global_synthesis"
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Preserves exact document provenance alongside multi-hop entity traversal"]
+    costs: ["Dual index synchronization (vector + graph)", "Higher latency and engineering cost"]
+    required_metrics: ["recall_at_k", "ndcg", "groundedness", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "structured_sql_rag"
+    name: "Read-Only Structured Data / Text-to-SQL"
+    dimension: "retrieval_architecture"
+    description: "Controlled, read-only semantic-to-SQL/NoSQL query execution with strict validation."
+    capabilities: ["structured_query", "numerical_aggregation", "transactional_truth"]
+    when_to_use:
+      - "Questions require live record lookup, counts, sums, or transactional truth"
+    when_not_to_use:
+      - "Unstructured narrative policy or research documents"
+    compatible_with:
+      - "no_query_transform"
+      - "query_rewriting"
+      - "no_enhancement"
+      - "router_rag"
+      - "agentic_rag"
+    incompatible_with: ["hyde", "parent_child_retrieval", "contextual_retrieval"]
+    requires: []
+    complexity_level: 3
+    benefits: ["Exact numerical accuracy on live databases"]
+    costs: ["Strict read-only DB role, SQL injection guardrails, and schema drift governance"]
+    required_metrics: ["execution_accuracy", "sql_safety_pass_rate"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "federated_retrieval"
+    name: "Federated Multi-Repository Retrieval"
+    dimension: "retrieval_architecture"
+    description: "Coordinates permission-aware retrieval across multiple independent repositories and specialized indexes."
+    capabilities: ["cross_repository_retrieval", "acl_propagation", "result_normalization"]
+    when_to_use:
+      - "Knowledge spans distinct systems (e.g., GitHub + Confluence + Jira + PDFs) with separate ACLs"
+    when_not_to_use:
+      - "Single homogeneous corpus"
+    compatible_with:
+      - "query_rewriting"
+      - "reranking_rag"
+      - "router_rag"
+      - "agentic_rag"
+      - "code_rag"
+      - "document_intelligence_rag"
+    incompatible_with: []
+    requires: ["router_rag"]
+    complexity_level: 4
+    benefits: ["Respects native source boundaries and cross-repo permissions"]
+    costs: ["Cross-source score calibration, identity federation, and tail-latency fan-out"]
+    required_metrics: ["recall_at_k", "acl_leakage_rate", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "temporal_event_retrieval"
+    name: "Temporal / Version-Aware Retrieval"
+    dimension: "retrieval_architecture"
+    description: "Filters and ranks evidence by effective dates, document versions, and chronological validity."
+    capabilities: ["temporal_filtering", "version_awareness", "metadata_filtering"]
+    when_to_use:
+      - "Policies, clinical guidelines, or API docs where superseded versions cause critical errors"
+    when_not_to_use:
+      - "Static timeless corpora with no version history"
+    compatible_with:
+      - "hybrid_rag"
+      - "self_query_metadata"
+      - "reranking_rag"
+      - "sequential_chain"
+      - "router_rag"
+    incompatible_with: []
+    requires: []
+    complexity_level: 3
+    benefits: ["Prevents citing outdated policies or deprecated APIs"]
+    costs: ["Requires reliable effective-date metadata and version lifecycle ingestion"]
+    required_metrics: ["version_accuracy", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  # ============================================================
+  # Dimension 2: query_transformation
+  # ============================================================
+  - strategy_id: "no_query_transform"
+    name: "Direct Query Passthrough"
+    dimension: "query_transformation"
+    description: "Executes retrieval directly against the user's normalized query with zero extra LLM calls."
+    capabilities: ["low_latency_query"]
+    when_to_use: ["Well-formed single-turn queries", "Strict latency or token budgets"]
+    when_not_to_use: ["Ambiguous conversational follow-ups or multi-part questions"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "structured_sql_rag"]
+    incompatible_with: ["graph_rag"]
+    requires: []
+    complexity_level: 1
+    benefits: ["Zero extra LLM latency or rewrite hallucination risk"]
+    costs: ["Vulnerable to vague user phrasing or coreference in multi-turn chat"]
+    required_metrics: ["recall_at_k"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "query_rewriting"
+    name: "Query Rewriting & Decomposition"
+    dimension: "query_transformation"
+    description: "Reformulates ambiguous/conversational prompts or decomposes multi-part queries into focused subqueries."
+    capabilities: ["conversational_resolution", "query_decomposition"]
+    when_to_use: ["Conversational follow-ups", "Multi-part comparison or synthesis queries"]
+    when_not_to_use: ["Ultra-low-latency single-term exact lookups"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "graph_rag", "graph_vector_hybrid", "structured_sql_rag", "federated_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Improves recall on conversational and compound questions"]
+    costs: ["Adds one fast LLM call (+150–400ms)"]
+    required_metrics: ["recall_at_k", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "multi_query_rag"
+    name: "Multi-Query Expansion"
+    dimension: "query_transformation"
+    description: "Generates multiple query paraphrases, retrieves in parallel, and deduplicates candidates."
+    capabilities: ["vocabulary_coverage", "query_expansion"]
+    when_to_use: ["Ambiguous user wording where recall matters more than single-call speed"]
+    when_not_to_use: ["Strict latency ceilings or low-budget high-QPD workloads"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag", "graph_vector_hybrid"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Boosts first-stage recall across varied terminology"]
+    costs: ["Multiplies retrieval queries and adds deduplication/fusion work"]
+    required_metrics: ["recall_at_k", "context_redundancy"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "hyde"
+    name: "HyDE (Hypothetical Document Embeddings)"
+    dimension: "query_transformation"
+    description: "Generates a hypothetical passage to bridge query-to-document vocabulary mismatch."
+    capabilities: ["vocabulary_bridge"]
+    when_to_use: ["Severe terminology gap between short user queries and dense technical prose"]
+    when_not_to_use: ["High-risk regulated facts where hallucinated expansion terms skew retrieval", "Exact lexical or SQL queries"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag"]
+    incompatible_with: ["lexical_bm25_search", "structured_sql_rag"]
+    requires: []
+    complexity_level: 3
+    benefits: ["Improves dense embedding alignment on abstract queries"]
+    costs: ["Added generation latency and risk of hallucinated query drift"]
+    required_metrics: ["recall_at_k", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "self_query_metadata"
+    name: "Self-Query Metadata Filtering"
+    dimension: "query_transformation"
+    description: "Extracts structured metadata filter predicates (date, region, department, version) from natural language."
+    capabilities: ["metadata_filter_extraction", "temporal_filtering"]
+    when_to_use: ["Rich structured metadata (jurisdiction, effective date, product version) narrows search space"]
+    when_not_to_use: ["Sparse or unreliable document metadata"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag", "temporal_event_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Dramatically improves precision when metadata is clean"]
+    costs: ["Requires validated filter schema and fallback if overly restrictive"]
+    required_metrics: ["precision_at_k", "recall_at_k"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  # ============================================================
+  # Dimension 3: retrieval_enhancement
+  # ============================================================
+  - strategy_id: "no_enhancement"
+    name: "Direct Top-K Context Assembly"
+    dimension: "retrieval_enhancement"
+    description: "Passes deduplicated first-stage results directly into grounded prompt assembly."
+    capabilities: ["minimal_pipeline"]
+    when_to_use: ["Simple baselines or strict latency budgets"]
+    when_not_to_use: ["First-stage ranking puts key evidence outside top-K"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "structured_sql_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 1
+    benefits: ["Zero extra reranker cost or latency"]
+    costs: ["Lower top-K precision on large heterogeneous corpora"]
+    required_metrics: ["recall_at_k", "context_precision"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "reranking_rag"
+    name: "Second-Stage Relevance Reranking"
+    dimension: "retrieval_enhancement"
+    description: "Reorders top-N retrieved candidates using a cross-encoder or reranker model before generation."
+    capabilities: ["cross_encoder_reranking", "precision_boost"]
+    when_to_use: ["First-stage retrieval has good recall@20 but weak top-5 precision"]
+    when_not_to_use: ["Sub-200ms latency ceilings where rerank hop is prohibitive"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "graph_rag", "graph_vector_hybrid", "federated_retrieval", "temporal_event_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["High precision gain with modest implementation complexity", "Reduces irrelevant context tokens"]
+    costs: ["Adds 100–300ms latency and reranker API/GPU cost"]
+    required_metrics: ["ndcg", "context_precision", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "parent_child_retrieval"
+    name: "Parent-Child (Small-to-Big) Retrieval"
+    dimension: "retrieval_enhancement"
+    description: "Indexes small child chunks for sharp matching and returns broader parent sections for coherent answers."
+    capabilities: ["fine_grained_matching", "coherent_section_context"]
+    when_to_use: ["Long structured policies, manuals, or legal contracts where isolated sentences lose context"]
+    when_not_to_use: ["Structured SQL records"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag", "graph_vector_hybrid"]
+    incompatible_with: ["structured_sql_rag"]
+    requires: []
+    complexity_level: 2
+    benefits: ["Balances matching precision with complete surrounding context and citations"]
+    costs: ["Requires parent document store and chunk-to-parent mapping"]
+    required_metrics: ["context_recall", "groundedness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "hierarchical_retrieval"
+    name: "Hierarchical Section Retrieval"
+    dimension: "retrieval_enhancement"
+    description: "Navigates document/section summaries first, then drills into detailed leaf chunks."
+    capabilities: ["document_hierarchy_navigation"]
+    when_to_use: ["Large, deeply nested manuals or multi-book regulatory corpora"]
+    when_not_to_use: ["Small flat document collections"]
+    compatible_with: ["hybrid_rag", "document_intelligence_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 3
+    benefits: ["Preserves structural hierarchy across huge documents"]
+    costs: ["Summary generation at index time and multi-step retrieval"]
+    required_metrics: ["recall_at_k", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "contextual_retrieval"
+    name: "Contextual Chunk Enrichment"
+    dimension: "retrieval_enhancement"
+    description: "Prepends concise document-level situating context to each chunk before embedding and BM25 indexing."
+    capabilities: ["chunk_disambiguation"]
+    when_to_use: ["Chunks contain pronouns or tables that are meaningless out of document context"]
+    when_not_to_use: ["Real-time high-churn ingestion where enrichment cost is prohibitive"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag"]
+    incompatible_with: ["structured_sql_rag"]
+    requires: []
+    complexity_level: 3
+    benefits: ["Significantly improves retrieval on ambiguous chunks"]
+    costs: ["Index-time LLM enrichment cost and slower re-indexing"]
+    required_metrics: ["recall_at_k", "ingestion_cost_usd"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "contextual_compression"
+    name: "Provenance-Preserving Context Compression"
+    dimension: "retrieval_enhancement"
+    description: "Filters noisy sentences from retrieved passages while strictly preserving document IDs and citations."
+    capabilities: ["token_reduction", "noise_filtering"]
+    when_to_use: ["Long retrieved chunks inflate prompt cost or distract the generator"]
+    when_not_to_use: ["Verbatim legal/clinical quoting where compression may drop caveats"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Cuts generator prompt tokens and improves signal-to-noise ratio"]
+    costs: ["Added compression step; must guard against dropping provenance"]
+    required_metrics: ["context_precision", "faithfulness", "cost_per_query"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  # ============================================================
+  # Dimension 4: orchestration
+  # ============================================================
+  - strategy_id: "sequential_chain"
+    name: "Deterministic Sequential Pipeline (LCEL / Python)"
+    dimension: "orchestration"
+    description: "Predictable single-pass retrieve -> (rerank) -> generate pipeline with zero agent loop."
+    capabilities: ["deterministic_flow", "low_latency_orchestration"]
+    when_to_use: ["Single-index or straightforward retrieval flows (simplest viable choice)"]
+    when_not_to_use: ["Dynamic tool selection or iterative multi-hop branching"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "temporal_event_retrieval"]
+    incompatible_with: ["multi_hop_rag"]
+    requires: []
+    complexity_level: 1
+    benefits: ["Lowest latency, easiest debugging, predictable cost"]
+    costs: ["Cannot dynamically recover from weak initial retrieval"]
+    required_metrics: ["p95_latency_ms", "groundedness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "router_rag"
+    name: "Query Router Orchestration"
+    dimension: "orchestration"
+    description: "Routes incoming queries to specialized indexes, retrievers, or read-only SQL tools."
+    capabilities: ["multi_source_routing", "intent_dispatch"]
+    when_to_use: ["Distinct knowledge domains (e.g., Policies + Code + SQL) need tailored retrieval paths"]
+    when_not_to_use: ["Single uniform corpus"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag", "graph_rag", "graph_vector_hybrid", "structured_sql_rag", "federated_retrieval", "temporal_event_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 2
+    benefits: ["Avoids full agent overhead while supporting heterogeneous sources"]
+    costs: ["Router misclassification must be evaluated on golden set"]
+    required_metrics: ["routing_accuracy", "recall_at_k"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "corrective_rag"
+    name: "Corrective RAG (CRAG — Stateful LangGraph)"
+    dimension: "orchestration"
+    description: "Grades retrieved context relevance and triggers query rewrite or approved fallback when confidence is low."
+    capabilities: ["retrieval_grading", "bounded_retry_fallback", "safe_abstention"]
+    when_to_use: ["High-reliability or R3/R4 workflows where low-quality retrieval must trigger correction or abstention"]
+    when_not_to_use: ["Strict sub-1s latency budgets"]
+    compatible_with: ["vector_dense_rag", "hybrid_rag", "graph_vector_hybrid"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 3
+    benefits: ["Reduces hallucination on weak retrieval; explicit telemetry per node"]
+    costs: ["2x-3x LLM calls on corrective branch; requires strict retry cap"]
+    required_metrics: ["abstention_accuracy", "faithfulness", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "self_rag"
+    name: "Self-RAG Reflection Loop (LangGraph)"
+    dimension: "orchestration"
+    description: "Adds structured self-critique of retrieval support and answer grounding before returning."
+    capabilities: ["grounding_critique", "iterative_verification"]
+    when_to_use: ["Quality-critical synthesis where extra latency is acceptable"]
+    when_not_to_use: ["Interactive low-latency search"]
+    compatible_with: ["hybrid_rag", "graph_vector_hybrid"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Catches unsupported claims before user delivery (supplements external evals)"]
+    costs: ["Highest per-query LLM token cost and latency"]
+    required_metrics: ["faithfulness", "citation_correctness", "cost_per_query"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "agentic_rag"
+    name: "Controlled Agentic RAG (LangGraph)"
+    dimension: "orchestration"
+    description: "Bounded stateful agent dynamically selecting retrieval tools, SQL queries, and multi-hop follow-ups."
+    capabilities: ["dynamic_tool_selection", "iterative_evidence_gathering", "hitl_interrupts"]
+    when_to_use: ["Complex multi-hop, cross-repository, or tool-assisted research workflows"]
+    when_not_to_use: ["Simple document Q&A where a sequential chain or router suffices"]
+    compatible_with: ["hybrid_rag", "graph_rag", "graph_vector_hybrid", "structured_sql_rag", "federated_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Handles open-ended multi-step evidence gathering and HITL pauses"]
+    costs: ["Higher latency, variable token spend, requires trajectory evals (agentevals)"]
+    required_metrics: ["trajectory_accuracy", "groundedness", "cost_per_query"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  # ============================================================
+  # Dimension 5: knowledge_modality
+  # ============================================================
+  - strategy_id: "text_modality"
+    name: "Standard Text & Markdown Modality"
+    dimension: "knowledge_modality"
+    description: "Clean text, Markdown, wiki pages, and native digital documents."
+    capabilities: ["text_parsing", "section_chunking"]
+    when_to_use: ["Native digital text without complex visual tables or scans"]
+    when_not_to_use: ["Scanned PDFs, dense financial tables, or engineering diagrams"]
+    compatible_with: ["vector_dense_rag", "lexical_bm25_search", "hybrid_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 1
+    benefits: ["Fast, low-cost deterministic ingestion"]
+    costs: ["Loses layout/table fidelity on complex PDFs"]
+    required_metrics: ["chunk_quality", "recall_at_k"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "document_intelligence_rag"
+    name: "Document Intelligence (Layout, Tables, OCR & Provenance)"
+    dimension: "knowledge_modality"
+    description: "Layout-aware parsing, OCR, structured table extraction, and page/bounding-box citation coordinates."
+    capabilities: ["layout_parsing", "table_extraction", "ocr", "page_provenance"]
+    when_to_use: ["PDFs, scanned documents, financial reports, or clinical guidelines with tables/charts"]
+    when_not_to_use: ["Pure Markdown/API text with no PDFs or tables"]
+    compatible_with: ["hybrid_rag", "graph_vector_hybrid", "federated_retrieval", "hierarchical_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 3
+    benefits: ["Preserves table structure and exact page/section citation provenance"]
+    costs: ["Heavier ingestion compute and parser QA"]
+    required_metrics: ["table_qa_accuracy", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "code_rag"
+    name: "Code & API Repository RAG"
+    dimension: "knowledge_modality"
+    description: "AST/symbol-aware code chunking, branch/tag versioning, API spec linking, and repository ACLs."
+    capabilities: ["symbol_chunking", "branch_versioning", "repo_acl"]
+    when_to_use: ["Developer Q&A across GitHub/GitLab repositories, OpenAPI specs, and architecture docs"]
+    when_not_to_use: ["Non-code business document corpora"]
+    compatible_with: ["hybrid_rag", "federated_retrieval", "graph_vector_hybrid"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 3
+    benefits: ["Preserves function/class boundaries and exact symbol references"]
+    costs: ["Language-aware parser maintenance and branch sync"]
+    required_metrics: ["recall_at_k", "code_citation_accuracy"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "image_text_multimodal_rag"
+    name: "Image + Text Multimodal RAG"
+    dimension: "knowledge_modality"
+    description: "Indexes diagrams, charts, and screenshots via vision-assisted representations or visual embeddings."
+    capabilities: ["visual_indexing", "diagram_understanding"]
+    when_to_use: ["Architecture diagrams, charts, or UI screenshots hold answer-critical evidence"]
+    when_not_to_use: ["Text-only corpora"]
+    compatible_with: ["hybrid_rag", "federated_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Unlocks evidence locked inside diagrams and visual artifacts"]
+    costs: ["Vision model ingestion cost and visual citation UX"]
+    required_metrics: ["visual_qa_accuracy", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "audio_video_rag"
+    name: "Audio / Video Timestamped RAG"
+    dimension: "knowledge_modality"
+    description: "Transcribes and segments audio/video with timestamp and key-frame provenance."
+    capabilities: ["transcription", "timestamp_provenance"]
+    when_to_use: ["Recorded meetings, trainings, or support calls are primary evidence sources"]
+    when_not_to_use: ["Document/code-only systems"]
+    compatible_with: ["hybrid_rag", "federated_retrieval"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Enables searchable timestamped citations into media assets"]
+    costs: ["ASR/frame extraction pipeline and storage overhead"]
+    required_metrics: ["transcript_wer", "timestamp_accuracy"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  # ============================================================
+  # Dimension 6: reasoning_pattern
+  # ============================================================
+  - strategy_id: "single_hop_qa"
+    name: "Single-Hop Grounded Q&A"
+    dimension: "reasoning_pattern"
+    description: "Answers resolved from one retrieved evidence set in a single grounded generation pass."
+    capabilities: ["direct_grounded_answer"]
+    when_to_use: ["Factual lookup, policy lookup, and single-source explanations"]
+    when_not_to_use: ["Linked multi-document evidence chains"]
+    compatible_with: ["sequential_chain", "router_rag", "corrective_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 1
+    benefits: ["Fast, verifiable, easy to cite accurately"]
+    costs: ["Insufficient when step-2 queries depend on step-1 discoveries"]
+    required_metrics: ["answer_correctness", "groundedness", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "comparative_synthesis"
+    name: "Comparative Multi-Document Synthesis"
+    dimension: "reasoning_pattern"
+    description: "Decomposes comparisons across policies, versions, or products and synthesizes structured diffs."
+    capabilities: ["cross_document_comparison"]
+    when_to_use: ["Side-by-side policy, vendor, or version comparison queries"]
+    when_not_to_use: ["Single-fact lookups"]
+    compatible_with: ["query_rewriting", "hybrid_rag", "router_rag", "corrective_rag"]
+    incompatible_with: []
+    requires: ["query_rewriting"]
+    complexity_level: 3
+    benefits: ["Ensures balanced evidence retrieval for every compared entity"]
+    costs: ["Multiple sub-retrievals and larger synthesis context"]
+    required_metrics: ["completeness", "citation_correctness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "multi_hop_rag"
+    name: "Iterative Multi-Hop Reasoning"
+    dimension: "reasoning_pattern"
+    description: "Retrieves evidence iteratively across linked documents/entities with explicit stopping bounds."
+    capabilities: ["iterative_evidence_chaining"]
+    when_to_use: ["Clinical research, root-cause analysis, or cross-repo dependency tracing"]
+    when_not_to_use: ["Simple factual lookup or strict sub-800ms latency budgets"]
+    compatible_with: ["graph_rag", "graph_vector_hybrid", "corrective_rag", "agentic_rag"]
+    incompatible_with: ["sequential_chain"]
+    requires: []
+    complexity_level: 4
+    benefits: ["Answers complex linked questions unreachable in one retrieval pass"]
+    costs: ["Higher latency, strict step-cap required, harder citation verification"]
+    required_metrics: ["multi_hop_recall", "groundedness", "p95_latency_ms"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"
+
+  - strategy_id: "global_synthesis"
+    name: "Corpus-Wide Global Synthesis"
+    dimension: "reasoning_pattern"
+    description: "Synthesizes themes, trends, or summaries across an entire corpus via hierarchical/community summaries."
+    capabilities: ["global_theme_synthesis"]
+    when_to_use: ["Executive corpus-wide questions ('What are the top systemic risks across all 500 audits?')"]
+    when_not_to_use: ["Targeted pinpoint lookups"]
+    compatible_with: ["graph_rag", "graph_vector_hybrid", "hierarchical_retrieval", "agentic_rag"]
+    incompatible_with: []
+    requires: []
+    complexity_level: 4
+    benefits: ["Overcomes top-K tunnel vision on corpus-level questions"]
+    costs: ["Expensive pre-computed summaries or map-reduce query cost"]
+    required_metrics: ["completeness", "faithfulness"]
+    lifecycle_status: "active"
+    catalog_version: "1.0.0"

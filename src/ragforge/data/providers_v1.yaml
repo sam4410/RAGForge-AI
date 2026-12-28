@@ -1,0 +1,432 @@
+registry_version: "1.0.0"
+handbook_baseline: "LangChain_Ecosystem_Comprehensive_Training_Handbook.docx (December 2026)"
+providers:
+  # ============================================================
+  # LLMs (Handbook Ref 03 §2 — Official Partner Packages)
+  # ============================================================
+  - provider_id: "openai"
+    name: "OpenAI (ChatOpenAI)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "json_schema_structured_output", "streaming", "multimodal_vision"]
+    limitations: ["Cloud-hosted API only (unless routed via Azure OpenAI private endpoint)"]
+    framework_integration: "langchain"
+    package_name: "langchain-openai"
+    supported_versions: ">=1.8.8,<2.0.0 (live verified 1.8.11)"
+    python_compatibility: ">=3.11 (verified 3.13.5)"
+    deployment_models: ["cloud_managed"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-28"
+    operational_implemented: true
+
+  - provider_id: "google_gemini"
+    name: "Google Gemini (ChatGoogleGenerativeAI)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "json_schema_structured_output", "long_context", "multimodal_vision", "audio_video_native"]
+    limitations: ["Cloud-hosted API (AI Studio / Vertex AI); no air-gapped on-prem runtime"]
+    framework_integration: "langchain"
+    package_name: "langchain-google-genai"
+    supported_versions: ">=4.5.4,<5.0.0 (live verified 4.6.1)"
+    python_compatibility: ">=3.11 (verified 3.13.5)"
+    deployment_models: ["cloud_managed", "private_cloud"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-28"
+    operational_implemented: true
+
+  - provider_id: "anthropic"
+    name: "Anthropic Claude (ChatAnthropic)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "structured_output", "prompt_caching", "extended_thinking", "citations"]
+    limitations: ["Cloud-hosted API (or via AWS Bedrock / Vertex private cloud)"]
+    framework_integration: "langchain"
+    package_name: "langchain-anthropic"
+    supported_versions: ">=1.7.10,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "azure_openai"
+    name: "Azure OpenAI (AzureChatOpenAI)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "json_schema_structured_output", "regional_residency", "private_networking"]
+    limitations: ["Requires Azure subscription and regional model quota provisioning"]
+    framework_integration: "langchain"
+    package_name: "langchain-openai"
+    supported_versions: ">=1.8.8,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "aws_bedrock"
+    name: "Amazon Bedrock (ChatBedrockConverse)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "structured_output", "vpc_private_link", "regional_residency"]
+    limitations: ["AWS IAM/region model availability varies by region"]
+    framework_integration: "langchain"
+    package_name: "langchain-aws"
+    supported_versions: ">=1.10.2,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "ollama"
+    name: "Ollama Local / Self-Hosted (ChatOllama)"
+    category: "llm"
+    capabilities: ["chat", "tool_calling", "structured_output", "air_gapped_on_prem", "zero_external_egress"]
+    limitations: ["Requires local GPU sizing and model serving operations; weaker frontier reasoning than top cloud models"]
+    framework_integration: "langchain"
+    package_name: "langchain-ollama"
+    supported_versions: ">=1.2.0,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  # ============================================================
+  # Embeddings (Handbook Ref 03 §2)
+  # ============================================================
+  - provider_id: "openai_embeddings"
+    name: "OpenAI Embeddings (OpenAIEmbeddings)"
+    category: "embedding"
+    capabilities: ["dense_embeddings", "configurable_dimensions", "batch_async"]
+    limitations: ["Cloud API only; requires re-indexing if dimension or model changes"]
+    framework_integration: "langchain"
+    package_name: "langchain-openai"
+    supported_versions: ">=1.8.8,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "google_embeddings"
+    name: "Google Gemini Embeddings (GoogleGenerativeAIEmbeddings)"
+    category: "embedding"
+    capabilities: ["dense_embeddings", "multilingual", "batch_async"]
+    limitations: ["Cloud API only"]
+    framework_integration: "langchain"
+    package_name: "langchain-google-genai"
+    supported_versions: ">=4.5.4,<5.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "huggingface_embeddings"
+    name: "Hugging Face Local / Open-Weights Embeddings"
+    category: "embedding"
+    capabilities: ["dense_embeddings", "bge_e5_open_weights", "air_gapped_on_prem"]
+    limitations: ["Self-managed GPU/CPU throughput scaling"]
+    framework_integration: "langchain"
+    package_name: "langchain-huggingface"
+    supported_versions: ">=1.3.0,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "ollama_embeddings"
+    name: "Ollama Local Embeddings (OllamaEmbeddings)"
+    category: "embedding"
+    capabilities: ["dense_embeddings", "air_gapped_on_prem", "zero_external_egress"]
+    limitations: ["Throughput bounded by local GPU/CPU"]
+    framework_integration: "langchain"
+    package_name: "langchain-ollama"
+    supported_versions: ">=1.2.0,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.langchain.com/oss/python/langchain/models"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  # ============================================================
+  # Rerankers
+  # ============================================================
+  - provider_id: "cohere_rerank"
+    name: "Cohere Rerank"
+    category: "reranker"
+    capabilities: ["cross_encoder_reranking", "multilingual"]
+    limitations: ["Cloud API unless using private Bedrock/Azure deployment; version needs validation before coding"]
+    framework_integration: "langchain"
+    package_name: "langchain-cohere"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud"]
+    official_docs_url: "https://docs.cohere.com/docs/rerank"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  - provider_id: "bge_local_reranker"
+    name: "Local Cross-Encoder Reranker (BGE / FlashRank)"
+    category: "reranker"
+    capabilities: ["cross_encoder_reranking", "air_gapped_on_prem", "zero_external_egress"]
+    limitations: ["Requires local CPU/GPU latency budgeting; package pin needs validation before coding"]
+    framework_integration: "langchain"
+    package_name: "sentence-transformers"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "hybrid"]
+    official_docs_url: "https://sbert.net/docs/cross_encoder/usage/usage.html"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  # ============================================================
+  # Vector Databases (Handbook Ref 03 §3 — Official Partner Packages)
+  # ============================================================
+  - provider_id: "qdrant"
+    name: "Qdrant (QdrantVectorStore)"
+    category: "vector_database"
+    capabilities: ["vector_search", "hybrid_search", "rrf_fusion", "payload_metadata_filtering", "acl_filtering", "tenant_payload_partitioning", "snapshots_backup"]
+    limitations: ["Separate operational datastore if team already standardizes strictly on Postgres"]
+    framework_integration: "langchain"
+    package_name: "langchain-qdrant"
+    supported_versions: ">=1.2.0,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises", "hybrid"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://qdrant.tech/documentation/concepts/hybrid-queries/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "pgvector"
+    name: "PostgreSQL + pgvector (PGVectorStore)"
+    category: "vector_database"
+    capabilities: ["vector_search", "relational_joins", "acid_transactions", "row_level_security", "metadata_filtering", "full_text_hybrid_sql"]
+    limitations: ["Very large billion-vector scale requires careful HNSW/halfvec tuning vs dedicated vector DBs"]
+    framework_integration: "langchain"
+    package_name: "langchain-postgres"
+    supported_versions: ">=0.0.19"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises", "hybrid"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://github.com/pgvector/pgvector"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "pinecone"
+    name: "Pinecone Serverless (PineconeVectorStore)"
+    category: "vector_database"
+    capabilities: ["vector_search", "hybrid_search", "metadata_filtering", "namespace_tenant_isolation", "managed_serverless"]
+    limitations: ["Cloud-managed SaaS only; incompatible with strict on-premises or air-gapped deployments"]
+    framework_integration: "langchain"
+    package_name: "langchain-pinecone"
+    supported_versions: ">=0.2.13"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://docs.pinecone.io/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "chroma"
+    name: "Chroma (Chroma)"
+    category: "vector_database"
+    capabilities: ["vector_search", "metadata_filtering", "local_embedded_dev"]
+    limitations: ["No native built-in sparse BM25 hybrid fusion; intended for dev, prototypes, and mid-size workloads"]
+    framework_integration: "langchain"
+    package_name: "langchain-chroma"
+    supported_versions: ">=1.2.0,<2.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: false
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://docs.trychroma.com/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  # ============================================================
+  # Lexical / Web Fallback Search
+  # ============================================================
+  - provider_id: "opensearch"
+    name: "OpenSearch (Lexical + Hybrid)"
+    category: "lexical_search"
+    capabilities: ["bm25_lexical", "hybrid_search", "metadata_filtering", "acl_filtering"]
+    limitations: ["Cluster management overhead; exact LangChain partner package pin needs validation before coding"]
+    framework_integration: "langchain"
+    package_name: "opensearch-py"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://opensearch.org/docs/latest/"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  - provider_id: "tavily_search"
+    name: "Tavily Search (CRAG External Web Fallback)"
+    category: "lexical_search"
+    capabilities: ["web_search_fallback", "content_extraction"]
+    limitations: ["Public web cloud API only; prohibited for air-gapped or private-only corpora"]
+    framework_integration: "langchain"
+    package_name: "langchain-tavily"
+    supported_versions: ">=0.2.18"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed"]
+    supports_metadata_filtering: false
+    supports_hybrid_search: false
+    supports_tenant_isolation: false
+    supports_acl_filtering: false
+    official_docs_url: "https://docs.tavily.com/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  # ============================================================
+  # Graph Databases
+  # ============================================================
+  - provider_id: "neo4j"
+    name: "Neo4j Knowledge Graph"
+    category: "graph_database"
+    capabilities: ["cypher_traversal", "entity_relationships", "vector_graph_hybrid"]
+    limitations: ["Requires graph schema design, entity resolution, and dedicated graph ops; integration package needs validation before coding"]
+    framework_integration: "langchain"
+    package_name: "langchain-neo4j"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises"]
+    supports_metadata_filtering: true
+    supports_hybrid_search: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://neo4j.com/docs/"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  # ============================================================
+  # Document Processing
+  # ============================================================
+  - provider_id: "docling"
+    name: "Docling (Layout, Table & OCR Parser)"
+    category: "document_processing"
+    capabilities: ["pdf_layout_parsing", "table_extraction", "ocr", "markdown_export", "page_provenance"]
+    limitations: ["Heavier CPU/GPU ingestion footprint; exact version pin needs validation before coding"]
+    framework_integration: "python"
+    package_name: "docling"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "cloud_managed"]
+    official_docs_url: "https://docling-project.github.io/docling/"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  - provider_id: "pymupdf"
+    name: "PyMuPDF (Fast Native PDF Extraction)"
+    category: "document_processing"
+    capabilities: ["fast_native_pdf_text", "page_coordinates"]
+    limitations: ["Weak on scanned PDFs without external OCR and complex multi-span tables; AGPL/commercial licensing review required"]
+    framework_integration: "python"
+    package_name: "pymupdf"
+    supported_versions: null
+    python_compatibility: ">=3.11"
+    deployment_models: ["self_hosted", "on_premises", "private_cloud", "cloud_managed"]
+    official_docs_url: "https://pymupdf.readthedocs.io/"
+    verification_status: "needs_version_validation"
+    last_verified: null
+    operational_implemented: false
+
+  # ============================================================
+  # Backend, Relational Storage & Observability (Handbook Ref 03 §1/§4/§5)
+  # ============================================================
+  - provider_id: "fastapi"
+    name: "FastAPI Async Gateway"
+    category: "backend"
+    capabilities: ["async_rest_api", "sse_streaming", "pydantic_validation", "auth_middleware"]
+    limitations: ["Requires reverse proxy/ASGI worker sizing in high-concurrency production"]
+    framework_integration: "python"
+    package_name: "fastapi"
+    supported_versions: ">=0.115.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises", "hybrid"]
+    official_docs_url: "https://fastapi.tiangolo.com/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "postgresql"
+    name: "PostgreSQL (Transactional State & LangGraph Checkpointer)"
+    category: "relational_storage"
+    capabilities: ["acid_transactions", "row_level_security", "langgraph_postgres_saver", "audit_storage"]
+    limitations: ["Requires HA/backup operations when self-hosted"]
+    framework_integration: "langgraph"
+    package_name: "langgraph-checkpoint-postgres"
+    supported_versions: ">=3.2.1,<4.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises", "hybrid"]
+    supports_metadata_filtering: true
+    supports_tenant_isolation: true
+    supports_acl_filtering: true
+    official_docs_url: "https://docs.langchain.com/oss/python/langgraph/persistence"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "langsmith"
+    name: "LangSmith (Tracing, Datasets & Evaluation)"
+    category: "observability"
+    capabilities: ["distributed_tracing", "dataset_evaluation", "openevals_integration", "prompt_versioning", "pii_redaction_hooks"]
+    limitations: ["SaaS by default; self-hosted Kubernetes deployment requires Enterprise license; requires explicit privacy opt-in (LANGSMITH_TRACING=true)"]
+    framework_integration: "langchain"
+    package_name: "langsmith"
+    supported_versions: ">=0.16.8,<1.0.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "hybrid"]
+    official_docs_url: "https://docs.smith.langchain.com/"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false
+
+  - provider_id: "langfuse"
+    name: "Langfuse (Self-Hosted OSS Observability)"
+    category: "observability"
+    capabilities: ["distributed_tracing", "prompt_analytics", "air_gapped_on_prem", "zero_external_egress"]
+    limitations: ["Self-hosted ClickHouse/Postgres operations overhead"]
+    framework_integration: "langchain"
+    package_name: "langfuse"
+    supported_versions: ">=2.50.0"
+    python_compatibility: ">=3.11"
+    deployment_models: ["cloud_managed", "private_cloud", "self_hosted", "on_premises", "hybrid"]
+    official_docs_url: "https://langfuse.com/docs/integrations/langchain/tracing"
+    verification_status: "verified"
+    last_verified: "2026-12-10"
+    operational_implemented: false

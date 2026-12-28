@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ragforge import PRODUCT_NAME, __version__
+from ragforge.catalog import ProviderRegistry, StrategyCatalog
 from ragforge.config import load_config
 from ragforge.discover.clarification import (
     ClarificationModelPort,
@@ -19,9 +20,11 @@ from ragforge.discover.clarification import (
 from ragforge.discover.service import DiscoveryService
 from ragforge.domain import (
     EngagementMode,
+    ProviderCategory,
     QuestionnaireSection,
     RequirementStatus,
     RiskTier,
+    StrategyDimension,
 )
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
@@ -38,11 +41,13 @@ schemas_app = typer.Typer(help="Export and inspect canonical RAGForge AI JSON Sc
 discover_app = typer.Typer(help="Run adaptive RAGForge Discover intake with save/resume.")
 risk_app = typer.Typer(help="Assess consequence-based risk tiers (R1–R4) and auditable overrides.")
 gate_app = typer.Typer(help="Evaluate G1 completeness gates, resolve contradictions, and approve.")
+catalog_app = typer.Typer(help="Inspect 6D RAG strategy taxonomy and technology provider registry.")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
 app.add_typer(risk_app, name="risk")
 app.add_typer(gate_app, name="gate")
+app.add_typer(catalog_app, name="catalog")
 
 console = Console()
 
@@ -574,6 +579,140 @@ def gate_reopen_g1_cmd(
         f"Reopened discovery as draft [bold]v{revised.specification_version}[/bold] "
         "(prior snapshot preserved)."
     )
+
+
+@catalog_app.command("strategies")
+def catalog_strategies_cmd(
+    dimension: str | None = typer.Option(
+        None, "--dimension", "-d", help="Optional filter by one of the 6 strategy dimensions."
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """List data-driven RAG strategy patterns classified across the 6 dimensions."""
+    catalog = StrategyCatalog.load_default()
+    valid_dims = {
+        "retrieval_architecture",
+        "query_transformation",
+        "retrieval_enhancement",
+        "orchestration",
+        "knowledge_modality",
+        "reasoning_pattern",
+    }
+    if dimension is not None:
+        if dimension not in valid_dims:
+            typer.echo(f"Invalid dimension '{dimension}'; expected one of {sorted(valid_dims)}", err=True)
+            raise typer.Exit(code=1)
+        dim: StrategyDimension = dimension  # type: ignore[assignment]
+        items = catalog.by_dimension(dim)
+    else:
+        items = catalog.all_strategies
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "catalog_version": catalog.version,
+                    "count": len(items),
+                    "strategies": [s.model_dump(mode="json") for s in items],
+                },
+                indent=2,
+            )
+        )
+        return
+
+    table = Table(title=f"RAG Strategy Catalogue v{catalog.version} ({len(items)})")
+    table.add_column("ID", style="cyan")
+    table.add_column("Dimension")
+    table.add_column("Complexity")
+    table.add_column("Name")
+    for s in items:
+        table.add_row(s.strategy_id, s.dimension, str(s.complexity_level), s.name)
+    console.print(table)
+
+
+@catalog_app.command("providers")
+def catalog_providers_cmd(
+    category: str | None = typer.Option(None, "--category", "-c", help="Optional provider category."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """List source-attributed technology providers with verification and operational status."""
+    registry = ProviderRegistry.load_default()
+    valid_cats = {
+        "llm",
+        "embedding",
+        "reranker",
+        "vector_database",
+        "lexical_search",
+        "graph_database",
+        "document_processing",
+        "backend",
+        "relational_storage",
+        "observability",
+        "deployment",
+    }
+    if category is not None:
+        if category not in valid_cats:
+            typer.echo(f"Invalid category '{category}'; expected one of {sorted(valid_cats)}", err=True)
+            raise typer.Exit(code=1)
+        cat: ProviderCategory = category  # type: ignore[assignment]
+        items = registry.by_category(cat)
+    else:
+        items = registry.all_providers
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "registry_version": registry.version,
+                    "handbook_baseline": registry.handbook_baseline,
+                    "count": len(items),
+                    "providers": [p.model_dump(mode="json") for p in items],
+                },
+                indent=2,
+            )
+        )
+        return
+
+    table = Table(title=f"Technology Provider Registry v{registry.version} ({len(items)})")
+    table.add_column("ID", style="cyan")
+    table.add_column("Category")
+    table.add_column("Verified")
+    table.add_column("Operational")
+    table.add_column("Package")
+    for p in items:
+        table.add_row(
+            p.provider_id,
+            p.category,
+            p.verification_status,
+            "yes" if p.operational_implemented else "registry-only",
+            p.package_name or "-",
+        )
+    console.print(table)
+
+
+@catalog_app.command("check-compat")
+def catalog_check_compat_cmd(
+    strategy_ids: list[str] = typer.Argument(..., help="Strategy IDs to test for compatibility."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Check whether a set of RAG strategy patterns can be composed legally."""
+    catalog = StrategyCatalog.load_default()
+    try:
+        report = catalog.check_composition(strategy_ids)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        console.print(
+            f"Compatible: [bold]{'YES' if report.compatible else 'NO'}[/bold] "
+            f"(complexity={report.total_complexity}, violations={report.violations}, "
+            f"missing_prereqs={report.missing_prerequisites})"
+        )
+    if not report.compatible:
+        raise typer.Exit(code=2)
 
 
 def main() -> None:
