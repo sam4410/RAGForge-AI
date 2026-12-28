@@ -10,6 +10,8 @@ from pydantic import Field
 from ragforge.discover.questionnaire import AnswerRecord
 from ragforge.domain import (
     SCHEMA_VERSION,
+    ArchitectureDecision,
+    DecisionTrace,
     Project,
     RAGForgeModel,
     UseCaseSpecification,
@@ -81,4 +83,30 @@ class ProjectStore(Protocol):
 
     def read_audit_events(self) -> list[AuditEvent]:
         """Read all recorded audit events in chronological order."""
+        ...
+
+    def save_decision_trace(self, trace: DecisionTrace) -> str:
+        """Persist an immutable `DecisionTrace` artifact; refuse overwrite."""
+        ...
+
+    def load_decision_trace(self, trace_id: str) -> DecisionTrace:
+        """Load a persisted `DecisionTrace` by ID."""
+        ...
+
+    def list_decision_traces(self) -> list[str]:
+        """Return sorted IDs of all persisted decision traces."""
+        ...
+
+    def save_architecture_decision(self, decision: ArchitectureDecision) -> str:
+        """Persist a versioned `ArchitectureDecision` artifact."""
+        ...
+
+    def load_architecture_decision(
+        self, decision_id: str, *, version: int | None = None
+    ) -> ArchitectureDecision:
+        """Load a persisted `ArchitectureDecision` (latest version when version is None)."""
+        ...
+
+    def list_architecture_decisions(self) -> list[str]:
+        """Return sorted unique `decision_id` values persisted in the workspace."""
         ...

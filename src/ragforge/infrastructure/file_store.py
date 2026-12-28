@@ -9,6 +9,8 @@ from pathlib import Path
 
 from ragforge import WORKSPACE_DIR_NAME
 from ragforge.domain import (
+    ArchitectureDecision,
+    DecisionTrace,
     Project,
     UseCaseSpecification,
     dump_json,
@@ -63,6 +65,8 @@ class FileProjectStore:
         self._project_file = self.state_dir / "project.yaml"
         self._draft_file = self.state_dir / "discovery" / "draft.yaml"
         self._snapshots_dir = self.state_dir / "discovery" / "snapshots"
+        self._decisions_dir = self.state_dir / "decisions"
+        self._traces_dir = self._decisions_dir / "traces"
         self._audit_file = self.state_dir / "history" / "audit.jsonl"
 
     def exists(self) -> bool:
@@ -151,3 +155,80 @@ class FileProjectStore:
             if stripped:
                 events.append(load_json(stripped, AuditEvent))
         return events
+
+    def save_decision_trace(self, trace: DecisionTrace) -> str:
+        if ".." in Path(trace.trace_id).parts or "/" in trace.trace_id or "\\" in trace.trace_id:
+            raise SchemaValidationError(f"Invalid trace_id '{trace.trace_id}'")
+        target = self._traces_dir / f"{trace.trace_id}.yaml"
+        if target.exists():
+            raise ImmutableArtifactError(
+                f"Immutable DecisionTrace '{trace.trace_id}' already exists at '{target}' "
+                "and cannot be overwritten."
+            )
+        _atomic_write_text(target, dump_yaml(trace))
+        return str(target)
+
+    def load_decision_trace(self, trace_id: str) -> DecisionTrace:
+        target = self._traces_dir / f"{trace_id}.yaml"
+        if not target.exists():
+            raise SchemaValidationError(f"DecisionTrace '{trace_id}' not found at '{target}'")
+        return load_yaml(target.read_text(encoding="utf-8"), DecisionTrace)
+
+    def list_decision_traces(self) -> list[str]:
+        if not self._traces_dir.exists():
+            return []
+        return sorted(path.stem for path in self._traces_dir.glob("*.yaml"))
+
+    def save_architecture_decision(self, decision: ArchitectureDecision) -> str:
+        if (
+            ".." in Path(decision.decision_id).parts
+            or "/" in decision.decision_id
+            or "\\" in decision.decision_id
+        ):
+            raise SchemaValidationError(f"Invalid decision_id '{decision.decision_id}'")
+        target = self._decisions_dir / f"{decision.decision_id}-v{decision.artifact_version}.yaml"
+        if target.exists():
+            existing = load_yaml(target.read_text(encoding="utf-8"), ArchitectureDecision)
+            if existing.state == "approved":
+                raise ImmutableArtifactError(
+                    f"Approved ArchitectureDecision '{decision.decision_id}' v{decision.artifact_version} "
+                    "is immutable and cannot be overwritten."
+                )
+        updated = decision.model_copy(update={"updated_at": utc_now()})
+        _atomic_write_text(target, dump_yaml(updated))
+        return str(target)
+
+    def load_architecture_decision(
+        self, decision_id: str, *, version: int | None = None
+    ) -> ArchitectureDecision:
+        if version is not None:
+            target = self._decisions_dir / f"{decision_id}-v{version}.yaml"
+            if not target.exists():
+                raise SchemaValidationError(
+                    f"ArchitectureDecision '{decision_id}' v{version} not found at '{target}'"
+                )
+            return load_yaml(target.read_text(encoding="utf-8"), ArchitectureDecision)
+
+        if not self._decisions_dir.exists():
+            raise SchemaValidationError(f"ArchitectureDecision '{decision_id}' not found.")
+        matches: list[tuple[int, Path]] = []
+        prefix = f"{decision_id}-v"
+        for path in self._decisions_dir.glob(f"{prefix}*.yaml"):
+            suffix = path.stem[len(prefix) :]
+            if suffix.isdigit():
+                matches.append((int(suffix), path))
+        if not matches:
+            raise SchemaValidationError(f"ArchitectureDecision '{decision_id}' not found.")
+        _, latest_path = max(matches, key=lambda item: item[0])
+        return load_yaml(latest_path.read_text(encoding="utf-8"), ArchitectureDecision)
+
+    def list_architecture_decisions(self) -> list[str]:
+        if not self._decisions_dir.exists():
+            return []
+        ids: set[str] = set()
+        for path in self._decisions_dir.glob("*-v*.yaml"):
+            stem = path.stem
+            idx = stem.rfind("-v")
+            if idx > 0 and stem[idx + 2 :].isdigit():
+                ids.add(stem[:idx])
+        return sorted(ids)

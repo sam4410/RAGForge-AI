@@ -16,6 +16,7 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-006` Brief-First AI clarification adapter (handbook-aligned LangChain OpenAI & Google Gemini + anti-fabrication & prompt-injection guards) — **Completed & Pushed**
 - `RF-007` Versioned 6-dimensional strategy catalogue (33 patterns), handbook-aligned provider registry (25 providers), and compatibility engine — **Completed & Pushed**
 - `RF-008` Deterministic constraint normalizer, non-RAG evaluator, curated 4–5 archetype composer, provider matcher, and live-verified Gemini 3.5 Flash Lite adapter — **Completed & Pushed**
+- `RF-009` Deterministic 7D scoring engine, cost/latency range estimator, complexity penalty, Data-Reality confidence cap, Day-1 validation spikes, `DecisionTrace` & `ADR-RAG` generator (Milestone M3) — **Completed & Pushed**
 
 ## Local Development Setup
 

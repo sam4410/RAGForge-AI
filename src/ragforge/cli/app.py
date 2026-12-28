@@ -13,7 +13,7 @@ from rich.table import Table
 from ragforge import PRODUCT_NAME, __version__
 from ragforge.catalog import ProviderRegistry, StrategyCatalog
 from ragforge.config import load_config
-from ragforge.decision import CandidateGenerator, ConstraintEngine
+from ragforge.decision import DecisionService, ScoringWeights
 from ragforge.discover.clarification import (
     ClarificationModelPort,
     DeterministicFakeClarificationAdapter,
@@ -730,20 +730,9 @@ def decision_candidates_cmd(
 ) -> None:
     """Normalize requirements, filter hard constraints, and generate curated architecture archetypes."""
     try:
-        store = FileProjectStore(workspace)
-        project = store.load_project()
-        if project.active_use_case_version is not None and not provisional:
-            spec = store.load_use_case_snapshot(project.active_use_case_version)
-        else:
-            draft = store.load_discovery_draft()
-            if draft is None:
-                typer.echo("Error: no discovery draft or approved snapshot found.", err=True)
-                raise typer.Exit(code=1)
-            spec = draft.specification
-
-        constraint_engine = ConstraintEngine()
-        reqs = constraint_engine.normalize(spec, allow_provisional=provisional)
-        result = CandidateGenerator(constraint_engine=constraint_engine).generate(reqs)
+        result = DecisionService(FileProjectStore(workspace)).generate_candidates(
+            provisional=provisional
+        )
     except RAGForgeError as exc:
         typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
         raise typer.Exit(code=1) from exc
@@ -764,6 +753,109 @@ def decision_candidates_cmd(
         rules = ", ".join(e.rule_id for e in c.exclusions)
         table.add_row(c.candidate_id, f"EXCLUDED ({rules})", c.orchestration_framework, c.name)
     console.print(table)
+
+
+@decision_app.command("recommend")
+def decision_recommend_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    actor: str = typer.Option("owner", "--actor", help="Actor initiating architecture recommendation."),
+    provisional: bool = typer.Option(
+        False,
+        "--provisional",
+        help="Run exploratory scoring on an unapproved draft without mutating project state.",
+    ),
+    weights_json: str | None = typer.Option(
+        None,
+        "--weights-json",
+        help="Optional JSON object overriding any of the 7 scoring dimension weights.",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Score viable candidates deterministically and generate DecisionTrace + proposed ADR-RAG."""
+    weights: ScoringWeights | None = None
+    if weights_json is not None:
+        try:
+            raw_weights = json.loads(weights_json)
+            weights = ScoringWeights.model_validate(raw_weights)
+        except Exception as exc:
+            typer.echo(f"Invalid --weights-json: {exc}", err=True)
+            raise typer.Exit(code=1) from exc
+
+    try:
+        trace, decision = DecisionService(FileProjectStore(workspace)).recommend(
+            actor=actor,
+            provisional=provisional,
+            weights=weights,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "decision_trace": trace.model_dump(mode="json"),
+                    "architecture_decision": decision.model_dump(mode="json"),
+                },
+                indent=2,
+            )
+        )
+        return
+
+    banner = " [PROVISIONAL TRIAGE — UNAPPROVED]" if trace.is_provisional_triage else ""
+    table = Table(
+        title=(
+            f"{decision.decision_id}: Architecture Ranking{banner} "
+            f"(confidence={trace.confidence}, heuristic-only)"
+        )
+    )
+    table.add_column("Rank", style="bold")
+    table.add_column("Candidate ID", style="cyan")
+    table.add_column("Net Score")
+    table.add_column("Weighted")
+    table.add_column("Penalty")
+    table.add_column("Est. P95 (ms)")
+    table.add_column("Est. $/mo")
+    table.add_column("Status")
+
+    for idx, cand in enumerate(trace.viable_candidates, start=1):
+        est = cand.cost_latency_estimate
+        lat_str = (
+            f"{est.p95_latency_ms.low:.0f}–{est.p95_latency_ms.high:.0f} ({est.p95_latency_ms.expected:.0f})"
+            if est
+            else "-"
+        )
+        cost_str = (
+            f"${est.monthly_cost_usd.low:.0f}–${est.monthly_cost_usd.high:.0f} (${est.monthly_cost_usd.expected:.0f})"
+            if est
+            else "-"
+        )
+        status_label = "RECOMMENDED" if idx == 1 else "VIABLE"
+        table.add_row(
+            f"#{idx}",
+            cand.candidate_id,
+            f"{cand.net_heuristic_score:.2f}",
+            f"{cand.weighted_score:.2f}",
+            f"-{cand.complexity_penalty:.2f}",
+            lat_str,
+            cost_str,
+            status_label,
+        )
+    for rej in trace.rejected_candidates:
+        rules = ", ".join(e.rule_id for e in rej.exclusions)
+        table.add_row("-", rej.candidate_id, "-", "-", "-", "-", "-", f"EXCLUDED ({rules})")
+
+    console.print(table)
+    console.print(f"[bold]Rationale:[/bold] {decision.rationale}")
+    if trace.evidence_gaps:
+        console.print("[bold]Evidence Gaps (Data-Reality Cap):[/bold]")
+        for gap in trace.evidence_gaps:
+            console.print(f"  - {gap}")
+    if trace.validation_spikes:
+        console.print("[bold]Day-1 Validation Spikes:[/bold]")
+        for spike in trace.validation_spikes:
+            console.print(f"  - {spike}")
 
 
 def main() -> None:
