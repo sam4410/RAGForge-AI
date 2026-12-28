@@ -25,6 +25,7 @@ htmlcov/
 web/node_modules/
 web/.next/
 web/out/
+web/*.tsbuildinfo
 
 # Local project scratch / OS artifacts
 .DS_Store
