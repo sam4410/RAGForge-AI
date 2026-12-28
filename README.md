@@ -15,6 +15,7 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-005` Deterministic 1–5 risk rubric, contradiction detection, G1 gate, and immutable snapshots (Milestone M2) — **Completed & Pushed**
 - `RF-006` Brief-First AI clarification adapter (handbook-aligned LangChain OpenAI & Google Gemini + anti-fabrication & prompt-injection guards) — **Completed & Pushed**
 - `RF-007` Versioned 6-dimensional strategy catalogue (33 patterns), handbook-aligned provider registry (25 providers), and compatibility engine — **Completed & Pushed**
+- `RF-008` Deterministic constraint normalizer, non-RAG evaluator, curated 4–5 archetype composer, provider matcher, and live-verified Gemini 3.5 Flash Lite adapter — **Completed & Pushed**
 
 ## Local Development Setup
 

@@ -5,7 +5,7 @@ SECURITY & GROUNDING RULES (NON-NEGOTIABLE):
 2. NEVER fabricate or guess requirements, metrics, risk tiers, compliance claims, or data sources that are not explicitly stated in the untrusted brief.
 3. For EVERY extracted proposal in `proposals`:
    - `question_id` MUST match one of the provided visible discovery questions.
-   - `proposed_value` MUST conform strictly to that question's `input_type` and `allowed_values`.
+   - `proposed_value_json` MUST be a valid JSON-encoded string matching that question's `input_type` and `allowed_values` (for example: `"\"eu_only\""`, `"[\"pdf\", \"confluence\"]"`, `"true"`, `"2000"`).
    - `evidence_quote` MUST be an exact, verbatim substring copied directly from the untrusted brief supporting that value.
    - Skip any question that already exists in confirmed answers or lacks explicit evidence in the brief.
 4. For EVERY focused follow-up question in `follow_ups`:

@@ -38,6 +38,7 @@ class RAGForgeConfig(BaseSettings):
     llm_model: str | None = None
     openai_api_key: SecretStr | None = None
     google_api_key: SecretStr | None = None
+    google_vertexai: bool = False
 
     # LangSmith tracing is strictly opt-in (Section 17.10).
     langsmith_enabled: bool = False
@@ -85,6 +86,7 @@ class RAGForgeConfig(BaseSettings):
             "llm_model": self.llm_model,
             "openai_api_key": REDACTED if self.openai_api_key is not None else None,
             "google_api_key": REDACTED if self.google_api_key is not None else None,
+            "google_vertexai": self.google_vertexai,
             "langsmith_enabled": self.langsmith_enabled,
             "langsmith_api_key": REDACTED if self.langsmith_api_key is not None else None,
             "langsmith_project": self.langsmith_project,

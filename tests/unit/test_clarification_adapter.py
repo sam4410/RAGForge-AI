@@ -29,6 +29,8 @@ from ragforge.infrastructure.file_store import FileProjectStore
 from ragforge.infrastructure.llm_clarification import (
     VERIFIED_ADAPTER_METADATA,
     LangChainClarificationAdapter,
+    _LLMBriefExtractionWire,
+    _WireProposal,
     build_clarification_adapter,
 )
 
@@ -121,11 +123,11 @@ class _FailingAdapter:
 
 
 class _StubRunnable:
-    def __init__(self, output: BriefExtractionOutput) -> None:
+    def __init__(self, output: Any) -> None:
         self.output = output
         self.captured_messages: list[Any] = []
 
-    def invoke(self, input_messages: list[Any]) -> BriefExtractionOutput:
+    def invoke(self, input_messages: list[Any]) -> Any:
         self.captured_messages = list(input_messages)
         return self.output
 
@@ -254,19 +256,19 @@ def test_langchain_adapter_wiring_and_config_factory_offline() -> None:
     assert VERIFIED_ADAPTER_METADATA["openai"]["verification_status"] == "verified"
     assert VERIFIED_ADAPTER_METADATA["google_gemini"]["verification_status"] == "verified"
 
-    # Stubbed LangChain ChatModel receives fenced <untrusted_brief> + json_schema structured output
-    stub_output = BriefExtractionOutput(
+    # Stubbed LangChain ChatModel receives fenced <untrusted_brief> + strict primitive wire schema
+    wire_output = _LLMBriefExtractionWire(
         proposals=[
-            ExtractedAnswerProposal(
+            _WireProposal(
                 question_id="B1",
-                proposed_value=["pdf"],
+                proposed_value_json='["pdf"]',
                 evidence_quote="PDF policies",
                 confidence="high",
                 rationale="Mentioned PDF policies.",
             )
         ]
     )
-    runnable = _StubRunnable(stub_output)
+    runnable = _StubRunnable(wire_output)
     chat_model = _StubChatModel(runnable)
     adapter = LangChainClarificationAdapter(
         provider_name="openai", model_name="gpt-4o-mini", chat_model=chat_model
@@ -276,8 +278,9 @@ def test_langchain_adapter_wiring_and_config_factory_offline() -> None:
         visible_questions=[],
         existing_answers={},
     )
-    assert out == stub_output
-    assert chat_model.schema_arg is BriefExtractionOutput
+    assert len(out.proposals) == 1
+    assert out.proposals[0].proposed_value == ["pdf"]
+    assert chat_model.schema_arg is _LLMBriefExtractionWire
     assert chat_model.kwargs["method"] == "json_schema"
     assert len(runnable.captured_messages) == 2
     assert "<untrusted_brief>" in runnable.captured_messages[1].content
@@ -313,6 +316,18 @@ def test_langchain_adapter_wiring_and_config_factory_offline() -> None:
         )
     )
     assert gemini_adapter.provider_name == "google_gemini"
+    assert gemini_adapter.model_name == "gemini-3.5-flash-lite"
+
+    # Explicit Vertex AI opt-in works cleanly without forcing AI Studio AQ. keys onto Vertex AI
+    vertex_adapter = build_clarification_adapter(
+        load_config(
+            _env_file=None,
+            llm_provider="google_gemini",
+            google_api_key=SecretStr("AQ.offline-unit-test-key"),
+            google_vertexai=True,
+        )
+    )
+    assert vertex_adapter.provider_name == "google_gemini"
 
 
 def test_cli_ingest_brief_and_confirm_offline(tmp_path: Path) -> None:

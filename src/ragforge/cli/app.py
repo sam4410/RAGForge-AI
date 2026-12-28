@@ -13,6 +13,7 @@ from rich.table import Table
 from ragforge import PRODUCT_NAME, __version__
 from ragforge.catalog import ProviderRegistry, StrategyCatalog
 from ragforge.config import load_config
+from ragforge.decision import CandidateGenerator, ConstraintEngine
 from ragforge.discover.clarification import (
     ClarificationModelPort,
     DeterministicFakeClarificationAdapter,
@@ -42,12 +43,14 @@ discover_app = typer.Typer(help="Run adaptive RAGForge Discover intake with save
 risk_app = typer.Typer(help="Assess consequence-based risk tiers (R1–R4) and auditable overrides.")
 gate_app = typer.Typer(help="Evaluate G1 completeness gates, resolve contradictions, and approve.")
 catalog_app = typer.Typer(help="Inspect 6D RAG strategy taxonomy and technology provider registry.")
+decision_app = typer.Typer(help="Run deterministic constraints, candidate generation, and scoring.")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
 app.add_typer(risk_app, name="risk")
 app.add_typer(gate_app, name="gate")
 app.add_typer(catalog_app, name="catalog")
+app.add_typer(decision_app, name="decision")
 
 console = Console()
 
@@ -311,8 +314,8 @@ def discover_resume_cmd(
     )
     console.print(
         f"Answered: {summary.progress.answered_count}/{summary.progress.total_visible} "
-        f"(confirmed={summary.progress.confirmed_count}, unknown={summary.progress.unknown_count}, "
-        f"n/a={summary.progress.not_applicable_count})"
+        f"(confirmed={summary.progress.confirmed_count}, assumed={summary.progress.assumed_count}, "
+        f"unknown={summary.progress.unknown_count}, n/a={summary.progress.not_applicable_count})"
     )
     console.print(f"Remaining required IDs: {summary.progress.remaining_required_ids}")
 
@@ -713,6 +716,54 @@ def catalog_check_compat_cmd(
         )
     if not report.compatible:
         raise typer.Exit(code=2)
+
+
+@decision_app.command("candidates")
+def decision_candidates_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    provisional: bool = typer.Option(
+        False,
+        "--provisional",
+        help="Allow running exploratory triage on an unapproved draft (watermarked DRAFT).",
+    ),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Normalize requirements, filter hard constraints, and generate curated architecture archetypes."""
+    try:
+        store = FileProjectStore(workspace)
+        project = store.load_project()
+        if project.active_use_case_version is not None and not provisional:
+            spec = store.load_use_case_snapshot(project.active_use_case_version)
+        else:
+            draft = store.load_discovery_draft()
+            if draft is None:
+                typer.echo("Error: no discovery draft or approved snapshot found.", err=True)
+                raise typer.Exit(code=1)
+            spec = draft.specification
+
+        constraint_engine = ConstraintEngine()
+        reqs = constraint_engine.normalize(spec, allow_provisional=provisional)
+        result = CandidateGenerator(constraint_engine=constraint_engine).generate(reqs)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+
+    banner = " [PROVISIONAL TRIAGE — UNAPPROVED]" if result.is_provisional_triage else ""
+    table = Table(title=f"Architecture Candidates{banner} (non_rag_recommended={result.non_rag_recommended})")
+    table.add_column("ID", style="cyan")
+    table.add_column("Status")
+    table.add_column("Framework")
+    table.add_column("Name")
+    for c in result.viable_candidates:
+        table.add_row(c.candidate_id, "VIABLE", c.orchestration_framework, c.name)
+    for c in result.rejected_candidates:
+        rules = ", ".join(e.rule_id for e in c.exclusions)
+        table.add_row(c.candidate_id, f"EXCLUDED ({rules})", c.orchestration_framework, c.name)
+    console.print(table)
 
 
 def main() -> None:
