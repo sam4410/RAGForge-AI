@@ -6,6 +6,12 @@ from typing import Any
 
 from pydantic import Field
 
+from ragforge.discover.clarification import (
+    ClarificationModelPort,
+    VerifiedExtractionResult,
+    sanitize_untrusted_brief,
+    verify_and_filter_extraction,
+)
 from ragforge.discover.questionnaire import (
     AnswerRecord,
     QuestionnaireEngine,
@@ -351,6 +357,136 @@ class DiscoveryService:
             not_applicable_question_ids=na_ids,
             next_visible_questions=unanswered[:5],
             section_owners=draft.specification.section_owners,
+        )
+
+    def ingest_brief(
+        self,
+        brief_text: str,
+        *,
+        adapter: ClarificationModelPort,
+        actor: str,
+        expected_etag: str | None = None,
+    ) -> VerifiedExtractionResult:
+        """Extract grounded draft assumptions & follow-up questions from a natural-language brief."""
+        project, draft = self._require_draft()
+        sanitized, security_warnings = sanitize_untrusted_brief(brief_text)
+        visible = self.questionnaire.visible_questions(draft.answers)
+
+        raw_output = adapter.extract_and_clarify(
+            brief_text=sanitized,
+            visible_questions=visible,
+            existing_answers=draft.answers,
+        )
+        verified = verify_and_filter_extraction(
+            raw_brief=sanitized,
+            output=raw_output,
+            questionnaire=self.questionnaire,
+            provider_name=adapter.provider_name,
+            model_name=adapter.model_name,
+            security_warnings=security_warnings,
+        )
+
+        now = utc_now()
+        updated_answers = dict(draft.answers)
+        applied_qids: list[str] = []
+        skipped_confirmed: list[str] = []
+
+        for proposal in verified.accepted_proposals:
+            existing = updated_answers.get(proposal.question_id)
+            if existing is not None and existing.status == "confirmed":
+                skipped_confirmed.append(proposal.question_id)
+                continue
+            updated_answers[proposal.question_id] = AnswerRecord(
+                question_id=proposal.question_id,
+                value=proposal.proposed_value,
+                status="assumed",
+                provenance=ProvenanceRecord(
+                    category="assumption_inferred",
+                    source=f"ai_brief:{adapter.provider_name}:{adapter.model_name}",
+                    confidence=proposal.confidence,
+                    recorded_at=now,
+                    reviewer=None,
+                    prompting_answer_ref=f'brief:"{proposal.evidence_quote[:120]}"',
+                    notes=proposal.rationale,
+                ),
+                confidence=proposal.confidence,
+                updated_at=now,
+            )
+            applied_qids.append(proposal.question_id)
+
+        existing_oqs = {oq.question_id: oq for oq in draft.specification.unresolved_questions}
+        for oq in verified.open_questions:
+            if oq.question_id not in existing_oqs:
+                existing_oqs[oq.question_id] = oq
+
+        merged_assumptions = list(draft.specification.assumptions)
+        for assumption in verified.assumptions:
+            if assumption not in merged_assumptions:
+                merged_assumptions.append(assumption)
+
+        compiled_spec = self.questionnaire.compile_use_case_spec(
+            project, updated_answers, existing_spec=draft.specification
+        ).model_copy(
+            update={
+                "unresolved_questions": list(existing_oqs.values()),
+                "assumptions": merged_assumptions,
+                "updated_at": now,
+            }
+        )
+
+        self.store.save_project(project, expected_etag=expected_etag)
+        self.store.save_discovery_draft(
+            DiscoveryDraft(
+                project_id=project.project_id,
+                questionnaire_version=self.questionnaire.version,
+                answers=updated_answers,
+                specification=compiled_spec,
+                updated_at=now,
+            )
+        )
+        self.store.append_audit_event(
+            AuditEvent(
+                actor=actor,
+                action="brief_ingested",
+                artifact_type="UseCaseSpecification",
+                artifact_id=compiled_spec.specification_id,
+                artifact_version=compiled_spec.specification_version,
+                details={
+                    "provider": adapter.provider_name,
+                    "model": adapter.model_name,
+                    "applied_assumed_qids": applied_qids,
+                    "skipped_confirmed_qids": skipped_confirmed,
+                    "rejected_count": len(verified.rejected_proposals),
+                    "open_questions_added": len(verified.open_questions),
+                    "security_warnings": verified.security_warnings,
+                },
+            )
+        )
+        return verified
+
+    def confirm_assumed_answer(
+        self,
+        question_id: str,
+        *,
+        actor: str,
+        expected_etag: str | None = None,
+    ) -> AnswerUpdateResult:
+        """Promote an AI-extracted `assumed` draft answer to `confirmed` after human review."""
+        _, draft = self._require_draft()
+        existing = draft.answers.get(question_id)
+        if existing is None:
+            raise SchemaValidationError(
+                f"No draft answer found for '{question_id}' to confirm."
+            )
+        return self.record_answer(
+            question_id,
+            existing.value,
+            actor=actor,
+            status="confirmed",
+            provenance_category="user_declared",
+            confidence="high",
+            source_label=f"confirmed_from:{existing.provenance.source}",
+            expected_etag=expected_etag,
         )
 
     def assess_risk(

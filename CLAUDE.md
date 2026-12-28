@@ -58,6 +58,7 @@
 - Record official source URL, version, last verification date, and verification status for technology records.
 - Generate integration code only from verified patterns. Mark unverified or outdated APIs as unresolved and ask for direction when they block implementation; never invent an API.
 - Keep stable RAG fundamentals separate from implementation patterns and time-sensitive technology intelligence.
+- For all LangChain, LangGraph, LangSmith, and partner integration package versions and v1.x APIs, consult the local authoritative reference `C:\Users\ManojSharma\AI Learning Materials\Langchain Ecosystem Guides\LangChain_Ecosystem_Comprehensive_Training_Handbook.docx` (December 2026 baseline: `langchain>=1.5.3`, `langchain-core>=1.8.5`, `langgraph>=1.3.0`, `langsmith>=0.16.8`, `langchain-openai>=1.8.8`, `langchain-google-genai>=4.5.4`, official docs at `https://docs.langchain.com/`). Never introduce deprecated v0 APIs (`langchain_classic`, `LLMChain`, `RetrievalQA`, `AgentExecutor`, or `langgraph.prebuilt.create_react_agent`).
 
 ## Lifecycle, state, and approvals
 

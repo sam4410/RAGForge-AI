@@ -12,6 +12,10 @@ from rich.table import Table
 
 from ragforge import PRODUCT_NAME, __version__
 from ragforge.config import load_config
+from ragforge.discover.clarification import (
+    ClarificationModelPort,
+    DeterministicFakeClarificationAdapter,
+)
 from ragforge.discover.service import DiscoveryService
 from ragforge.domain import (
     EngagementMode,
@@ -22,6 +26,7 @@ from ragforge.domain import (
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
 from ragforge.infrastructure.file_store import FileProjectStore
+from ragforge.infrastructure.llm_clarification import build_clarification_adapter
 
 app = typer.Typer(
     name="ragforge",
@@ -331,6 +336,70 @@ def discover_assign_section_cmd(
         typer.echo(json.dumps(owners, indent=2))
         return
     console.print(f"Assigned section [bold]{sec}[/bold] to {assignee}")
+
+
+@discover_app.command("ingest-brief")
+def discover_ingest_brief_cmd(
+    text: str | None = typer.Option(None, "--text", "-t", help="Natural-language project brief."),
+    file_path: Path | None = typer.Option(
+        None, "--file", "-f", help="Path to a Markdown/text brief file."
+    ),
+    actor: str = typer.Option("owner", "--actor", help="Actor initiating brief extraction."),
+    use_offline_fake: bool = typer.Option(
+        False,
+        "--use-offline-fake",
+        help="Use deterministic offline extractor instead of calling a live LLM provider.",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Pre-fill `assumed` draft answers and clarification questions from a natural-language brief."""
+    if text is None and file_path is None:
+        typer.echo("Provide either --text or --file.", err=True)
+        raise typer.Exit(code=1)
+    brief = text if text is not None else file_path.read_text(encoding="utf-8")  # type: ignore[union-attr]
+
+    try:
+        adapter: ClarificationModelPort
+        if use_offline_fake:
+            adapter = DeterministicFakeClarificationAdapter()
+        else:
+            adapter = build_clarification_adapter(load_config())
+        result = _discovery_service(workspace).ingest_brief(brief, adapter=adapter, actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Ingested brief via [bold]{result.provider_name}/{result.model_name}[/bold]: "
+        f"accepted={len(result.accepted_proposals)} (tagged 'assumed'), "
+        f"rejected={len(result.rejected_proposals)}, "
+        f"follow_ups={len(result.open_questions)}, "
+        f"security_warnings={len(result.security_warnings)}"
+    )
+
+
+@discover_app.command("confirm")
+def discover_confirm_cmd(
+    question_id: str = typer.Argument(..., help="Assumed question ID to confirm."),
+    actor: str = typer.Option("owner", "--actor", help="Human reviewer confirming the answer."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Promote an AI-extracted `assumed` draft answer to `confirmed` after human review."""
+    try:
+        result = _discovery_service(workspace).confirm_assumed_answer(question_id, actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+    console.print(f"Confirmed [bold]{question_id}[/bold] by {actor} (etag: {result.revision_etag})")
 
 
 @risk_app.command("assess")

@@ -26,6 +26,13 @@ dependencies = [
   "rich>=13.9.0,<15.0.0",
 ]
 
+[project.optional-dependencies]
+llm = [
+  "langchain-core>=1.8.5,<2.0.0",
+  "langchain-openai>=1.8.8,<2.0.0",
+  "langchain-google-genai>=4.5.4,<5.0.0",
+]
+
 [project.scripts]
 ragforge = "ragforge.cli.app:main"
 rf = "ragforge.cli.app:main"
