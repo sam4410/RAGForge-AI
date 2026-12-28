@@ -12,6 +12,7 @@ from ragforge.domain import (
     ArchitectureDecision,
     DecisionTrace,
     Project,
+    SolutionBlueprint,
     UseCaseSpecification,
     dump_json,
     dump_yaml,
@@ -67,6 +68,7 @@ class FileProjectStore:
         self._snapshots_dir = self.state_dir / "discovery" / "snapshots"
         self._decisions_dir = self.state_dir / "decisions"
         self._traces_dir = self._decisions_dir / "traces"
+        self._blueprints_dir = self.state_dir / "blueprints"
         self._audit_file = self.state_dir / "history" / "audit.jsonl"
 
     def exists(self) -> bool:
@@ -232,3 +234,32 @@ class FileProjectStore:
             if idx > 0 and stem[idx + 2 :].isdigit():
                 ids.add(stem[:idx])
         return sorted(ids)
+
+    def save_blueprint(self, blueprint: SolutionBlueprint) -> str:
+        if (
+            ".." in Path(blueprint.blueprint_id).parts
+            or "/" in blueprint.blueprint_id
+            or "\\" in blueprint.blueprint_id
+        ):
+            raise SchemaValidationError(f"Invalid blueprint_id '{blueprint.blueprint_id}'")
+        target = self._blueprints_dir / f"{blueprint.blueprint_id}.yaml"
+        if target.exists():
+            raise ImmutableArtifactError(
+                f"Immutable SolutionBlueprint '{blueprint.blueprint_id}' already exists at "
+                f"'{target}' and cannot be overwritten."
+            )
+        _atomic_write_text(target, dump_yaml(blueprint))
+        return str(target)
+
+    def load_blueprint(self, blueprint_id: str) -> SolutionBlueprint:
+        target = self._blueprints_dir / f"{blueprint_id}.yaml"
+        if not target.exists():
+            raise SchemaValidationError(
+                f"SolutionBlueprint '{blueprint_id}' not found at '{target}'"
+            )
+        return load_yaml(target.read_text(encoding="utf-8"), SolutionBlueprint)
+
+    def list_blueprints(self) -> list[str]:
+        if not self._blueprints_dir.exists():
+            return []
+        return sorted(path.stem for path in self._blueprints_dir.glob("*.yaml"))

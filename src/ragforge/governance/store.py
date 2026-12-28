@@ -14,6 +14,7 @@ from ragforge.domain import (
     DecisionTrace,
     Project,
     RAGForgeModel,
+    SolutionBlueprint,
     UseCaseSpecification,
     utc_now,
 )
@@ -109,4 +110,16 @@ class ProjectStore(Protocol):
 
     def list_architecture_decisions(self) -> list[str]:
         """Return sorted unique `decision_id` values persisted in the workspace."""
+        ...
+
+    def save_blueprint(self, blueprint: SolutionBlueprint) -> str:
+        """Persist an immutable exported `SolutionBlueprint`; refuse overwrite."""
+        ...
+
+    def load_blueprint(self, blueprint_id: str) -> SolutionBlueprint:
+        """Load a persisted `SolutionBlueprint` by ID."""
+        ...
+
+    def list_blueprints(self) -> list[str]:
+        """Return sorted IDs of all persisted solution blueprints."""
         ...

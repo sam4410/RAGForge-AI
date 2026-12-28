@@ -82,10 +82,16 @@ PROJECT_TRANSITIONS: dict[ProjectStatus, frozenset[ProjectStatus]] = {
     "data_assessment_approved": frozenset({"strategy_proposed", "blocked", "archived"}),
     "strategy_proposed": frozenset({"strategy_approved", "discovery_in_progress", "blocked", "archived"}),
     "strategy_approved": frozenset({"architecture_proposed", "blocked", "archived"}),
-    "architecture_proposed": frozenset({"architecture_approved", "strategy_proposed", "blocked", "archived"}),
-    "architecture_approved": frozenset({"blueprint_in_progress", "architecture_proposed", "blocked", "archived"}),
+    "architecture_proposed": frozenset(
+        {"architecture_approved", "strategy_proposed", "discovery_in_progress", "blocked", "archived"}
+    ),
+    "architecture_approved": frozenset(
+        {"blueprint_in_progress", "architecture_proposed", "discovery_in_progress", "blocked", "archived"}
+    ),
     "blueprint_in_progress": frozenset({"blueprint_approved", "blocked", "archived"}),
-    "blueprint_approved": frozenset({"implementation_in_progress", "blueprint_in_progress", "blocked", "archived"}),
+    "blueprint_approved": frozenset(
+        {"implementation_in_progress", "blueprint_in_progress", "discovery_in_progress", "blocked", "archived"}
+    ),
     "implementation_in_progress": frozenset({"evaluation_in_progress", "blocked", "archived"}),
     "evaluation_in_progress": frozenset(
         {"production_readiness_review", "implementation_in_progress", "blocked", "archived"}

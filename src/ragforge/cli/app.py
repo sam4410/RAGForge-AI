@@ -11,6 +11,7 @@ from rich.console import Console
 from rich.table import Table
 
 from ragforge import PRODUCT_NAME, __version__
+from ragforge.blueprint import BlueprintService
 from ragforge.catalog import ProviderRegistry, StrategyCatalog
 from ragforge.config import load_config
 from ragforge.decision import DecisionService, ScoringWeights
@@ -29,6 +30,8 @@ from ragforge.domain import (
 )
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
+from ragforge.governance.approvals import ArchitectureApprovalService
+from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
 from ragforge.infrastructure.llm_clarification import build_clarification_adapter
 
@@ -43,7 +46,8 @@ discover_app = typer.Typer(help="Run adaptive RAGForge Discover intake with save
 risk_app = typer.Typer(help="Assess consequence-based risk tiers (R1–R4) and auditable overrides.")
 gate_app = typer.Typer(help="Evaluate G1 completeness gates, resolve contradictions, and approve.")
 catalog_app = typer.Typer(help="Inspect 6D RAG strategy taxonomy and technology provider registry.")
-decision_app = typer.Typer(help="Run deterministic constraints, candidate generation, and scoring.")
+decision_app = typer.Typer(help="Run deterministic constraints, candidate generation, scoring, and approvals.")
+blueprint_app = typer.Typer(help="Export sanitized SolutionBlueprints and SpecForge handoff bundles.")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
@@ -51,6 +55,7 @@ app.add_typer(risk_app, name="risk")
 app.add_typer(gate_app, name="gate")
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(decision_app, name="decision")
+app.add_typer(blueprint_app, name="blueprint")
 
 console = Console()
 
@@ -856,6 +861,223 @@ def decision_recommend_cmd(
         console.print("[bold]Day-1 Validation Spikes:[/bold]")
         for spike in trace.validation_spikes:
             console.print(f"  - {spike}")
+
+
+@decision_app.command("review")
+def decision_review_cmd(
+    decision_id: str = typer.Argument(..., help="ArchitectureDecision ID (e.g., ADR-RAG-001)."),
+    actor: str = typer.Option("owner", "--actor", help="Actor submitting the decision for review."),
+    note: str = typer.Option(
+        "Submitted proposed architecture for formal G4 review.",
+        "--note",
+        help="Review submission note.",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Transition a proposed `ArchitectureDecision` into `under_review` for G4 governance."""
+    try:
+        updated = ArchitectureApprovalService(FileProjectStore(workspace)).submit_for_review(
+            decision_id, actor=actor, note=note
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(updated.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Submitted [bold]{updated.decision_id}[/bold] v{updated.artifact_version} -> state='{updated.state}'"
+    )
+
+
+@decision_app.command("approve")
+def decision_approve_cmd(
+    decision_id: str = typer.Argument(..., help="ArchitectureDecision ID (e.g., ADR-RAG-001)."),
+    actor: str = typer.Option(..., "--actor", help="Owner identity approving G4 architecture."),
+    rationale: str = typer.Option(..., "--rationale", help="Explicit audit rationale."),
+    reviewer_signoff: list[str] = typer.Option(
+        [],
+        "--reviewer-signoff",
+        help="Named reviewer sign-off (repeatable; mandatory for R3/R4 tiers).",
+    ),
+    condition: list[str] = typer.Option(
+        [],
+        "--condition",
+        help="Optional approval condition (repeatable).",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Formally approve an `under_review` `ArchitectureDecision` at Gate G4."""
+    try:
+        approved = ArchitectureApprovalService(FileProjectStore(workspace)).approve(
+            decision_id,
+            actor=actor,
+            rationale=rationale,
+            conditions=condition,
+            reviewer_signoffs=reviewer_signoff,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(approved.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Approved [bold]{approved.decision_id}[/bold] v{approved.artifact_version} "
+        f"(approval_id={approved.approval.approval_id if approved.approval else '-'})"
+    )
+
+
+@decision_app.command("reject")
+def decision_reject_cmd(
+    decision_id: str = typer.Argument(..., help="ArchitectureDecision ID."),
+    actor: str = typer.Option(..., "--actor", help="Reviewer rejecting the architecture."),
+    rationale: str = typer.Option(..., "--rationale", help="Audit rationale for rejection."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Reject an `under_review` `ArchitectureDecision` with audit attribution."""
+    try:
+        rejected = ArchitectureApprovalService(FileProjectStore(workspace)).reject(
+            decision_id, actor=actor, rationale=rationale
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(rejected.model_dump_json(indent=2))
+        return
+    console.print(f"Rejected [bold]{rejected.decision_id}[/bold] by {actor}")
+
+
+@decision_app.command("revise")
+def decision_revise_cmd(
+    decision_id: str = typer.Argument(..., help="ArchitectureDecision ID."),
+    actor: str = typer.Option(..., "--actor", help="Actor requesting revision."),
+    reason: str = typer.Option(..., "--reason", help="Audit reason for requesting revision."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Request revision on an `under_review` or `approved` decision (creating v+1 if approved)."""
+    try:
+        revised = ArchitectureApprovalService(FileProjectStore(workspace)).request_revision(
+            decision_id, actor=actor, reason=reason
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(revised.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Marked [bold]{revised.decision_id}[/bold] v{revised.artifact_version} -> state='{revised.state}'"
+    )
+
+
+@gate_app.command("impact")
+def gate_impact_cmd(
+    from_version: int = typer.Option(
+        1, "--from-version", help="Baseline approved UseCaseSpecification snapshot version."
+    ),
+    to_version: int | None = typer.Option(
+        None,
+        "--to-version",
+        help="Target approved snapshot version (omit to compare against current discovery draft).",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Compute a deterministic change-impact report between two specification versions."""
+    try:
+        store = FileProjectStore(workspace)
+        project = store.load_project()
+        baseline = store.load_use_case_snapshot(from_version)
+        if to_version is not None:
+            target = store.load_use_case_snapshot(to_version)
+        else:
+            draft = store.load_discovery_draft()
+            if draft is None:
+                typer.echo("Error: no active discovery draft found; pass --to-version.", err=True)
+                raise typer.Exit(code=1)
+            target = draft.specification
+
+        active_dec = (
+            store.load_architecture_decision(project.active_decision_id)
+            if project.active_decision_id
+            else None
+        )
+        active_bp = (
+            store.load_blueprint(project.active_blueprint_id)
+            if project.active_blueprint_id
+            else None
+        )
+        report = analyze_spec_change(
+            baseline, target, active_decision=active_dec, active_blueprint=active_bp
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"[bold]Change-Impact Report (v{report.baseline_version} -> v{report.target_version}):[/bold] "
+        f"severity={report.overall_severity}, re_recommend={report.requires_re_recommendation}, "
+        f"re_approve={report.requires_re_approval}"
+    )
+    for item in report.changes:
+        console.print(f"  - [{item.severity}] {item.field}: {item.impact_summary}")
+    if report.invalidated_artifacts:
+        console.print(f"Invalidated artifacts: {report.invalidated_artifacts}")
+
+
+@blueprint_app.command("export")
+def blueprint_export_cmd(
+    decision_id: str | None = typer.Option(
+        None, "--decision-id", help="Approved ArchitectureDecision ID (defaults to active decision)."
+    ),
+    actor: str = typer.Option("owner", "--actor", help="Actor initiating blueprint export."),
+    output_dir: Path | None = typer.Option(
+        None, "--output-dir", "-o", help="Optional target directory for exported blueprint bundle."
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Export a sanitized SolutionBlueprint (YAML/JSON/MD/Mermaid) + SpecForge handoff bundle."""
+    try:
+        store = FileProjectStore(workspace)
+        bp, export_res = BlueprintService(store, workspace).export(
+            actor=actor, decision_id=decision_id, output_dir=output_dir
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {
+                    "blueprint": bp.model_dump(mode="json"),
+                    "export": export_res.model_dump(mode="json"),
+                },
+                indent=2,
+            )
+        )
+        return
+
+    console.print(
+        f"Exported sanitized blueprint [bold]{bp.blueprint_id}[/bold] -> {export_res.output_dir}"
+    )
+    for fpath in export_res.files_written:
+        console.print(f"  - {fpath}")
 
 
 def main() -> None:
