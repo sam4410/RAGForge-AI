@@ -1080,6 +1080,46 @@ def blueprint_export_cmd(
         console.print(f"  - {fpath}")
 
 
+@app.command("ui")
+def ui_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    host: str = typer.Option("127.0.0.1", "--host", help="Bind host (defaults to loopback 127.0.0.1)."),
+    port: int = typer.Option(8000, "--port", help="HTTP port for local Web Form UI & API."),
+    allow_network: bool = typer.Option(
+        False,
+        "--allow-network",
+        help="Explicitly permit binding beyond loopback (127.0.0.1/localhost).",
+    ),
+    no_open: bool = typer.Option(
+        False,
+        "--no-open",
+        help="Do not automatically open the browser tab on startup.",
+    ),
+) -> None:
+    """Launch the local RAGForge AI Web Form UI and REST API (zero Node.js required)."""
+    import webbrowser
+
+    import uvicorn
+
+    from ragforge.api import create_app
+
+    if host not in ("127.0.0.1", "localhost", "::1") and not allow_network:
+        typer.echo(
+            f"Refusing to bind non-loopback host '{host}' without explicit --allow-network flag.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+
+    cfg = load_config()
+    fastapi_app = create_app(workspace.resolve(), config=cfg)
+    url = f"http://{host}:{port}"
+    console.print(f"Starting [bold]{PRODUCT_NAME}[/bold] Web Form UI at [cyan]{url}[/cyan]")
+    console.print(f"Workspace: {workspace.resolve()}")
+    if not no_open:
+        webbrowser.open(url)
+    uvicorn.run(fastapi_app, host=host, port=port, log_level=cfg.log_level.lower())
+
+
 def main() -> None:
     """Console script entrypoint for `ragforge` and `rf`."""
     app()

@@ -18,6 +18,7 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-008` Deterministic constraint normalizer, non-RAG evaluator, curated 4–5 archetype composer, provider matcher, and live-verified Gemini 3.5 Flash Lite adapter — **Completed & Pushed**
 - `RF-009` Deterministic 7D scoring engine, cost/latency range estimator, complexity penalty, Data-Reality confidence cap, Day-1 validation spikes, `DecisionTrace` & `ADR-RAG` generator (Milestone M3) — **Completed & Pushed**
 - `RF-010A` G4 architecture approvals, deterministic change-impact analyzer, fail-closed secret/PII sanitizer, sanitized `SolutionBlueprint` export (YAML/JSON/MD/Mermaid/`EvaluationPlan`), and SpecForge handoff bundle — **Completed & Pushed**
+- `RF-010B` FastAPI REST API, loopback-safe `ragforge ui` server, and Next.js 15 / React 19 / TypeScript / Tailwind Web Form UI (`output: "export"` for online & offline local use) — **Completed & Pushed**
 
 ## Local Development Setup
 

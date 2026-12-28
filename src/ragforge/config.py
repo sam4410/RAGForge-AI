@@ -48,6 +48,14 @@ class RAGForgeConfig(BaseSettings):
     # Local API server defaults to loopback-only (ADR-002).
     api_host: str = "127.0.0.1"
     api_port: int = Field(default=8000, ge=1, le=65535)
+    cors_origins: list[str] = Field(
+        default_factory=lambda: [
+            "http://127.0.0.1:3000",
+            "http://localhost:3000",
+            "http://127.0.0.1:8000",
+            "http://localhost:8000",
+        ]
+    )
 
     @field_validator("workspace_dir")
     @classmethod

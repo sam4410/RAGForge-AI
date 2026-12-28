@@ -25,6 +25,7 @@ from ragforge.domain import (
     DiscoveryQuestion,
     EngagementMode,
     EvidenceCategory,
+    OpenQuestion,
     Project,
     ProvenanceRecord,
     QuestionnaireSection,
@@ -664,6 +665,64 @@ class DiscoveryService:
             )
         )
         return resolved_item
+
+    def resolve_open_question(
+        self,
+        question_id: str,
+        *,
+        answer: str,
+        answered_by: str,
+        expected_etag: str | None = None,
+    ) -> OpenQuestion:
+        """Answer and close an open clarification question with full audit metadata."""
+        if not answer.strip():
+            raise SchemaValidationError("Answer for open question cannot be empty.")
+        project, draft = self._require_draft()
+        now = utc_now()
+        updated_questions: list[OpenQuestion] = []
+        resolved_q: OpenQuestion | None = None
+        for item in draft.specification.unresolved_questions:
+            if item.question_id == question_id:
+                resolved_q = item.model_copy(
+                    update={
+                        "status": "answered",
+                        "answer": answer.strip(),
+                        "answered_by": answered_by,
+                        "answered_at": now,
+                    }
+                )
+                updated_questions.append(resolved_q)
+            else:
+                updated_questions.append(item)
+
+        if resolved_q is None:
+            raise SchemaValidationError(
+                f"OpenQuestion '{question_id}' not found in active discovery specification.",
+                details={
+                    "known_questions": [
+                        q.question_id for q in draft.specification.unresolved_questions
+                    ]
+                },
+            )
+
+        updated_spec = draft.specification.model_copy(
+            update={"unresolved_questions": updated_questions, "updated_at": now}
+        )
+        self.store.save_project(project, expected_etag=expected_etag)
+        self.store.save_discovery_draft(
+            draft.model_copy(update={"specification": updated_spec, "updated_at": now})
+        )
+        self.store.append_audit_event(
+            AuditEvent(
+                actor=answered_by,
+                action="open_question_answered",
+                artifact_type="OpenQuestion",
+                artifact_id=question_id,
+                artifact_version=updated_spec.specification_version,
+                details={"answer": answer.strip()},
+            )
+        )
+        return resolved_q
 
     def evaluate_g1(self, *, actor: str = "system") -> G1GateReport:
         """Evaluate G1-01..G1-08, persist detected contradictions, and update draft review state."""
