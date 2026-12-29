@@ -20,6 +20,7 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-010A` G4 architecture approvals, deterministic change-impact analyzer, fail-closed secret/PII sanitizer, sanitized `SolutionBlueprint` export (YAML/JSON/MD/Mermaid/`EvaluationPlan`), and SpecForge handoff bundle — **Completed & Pushed**
 - `RF-010B` FastAPI REST API, loopback-safe `ragforge ui` server, and Next.js 15 / React 19 / TypeScript / Tailwind Web Form UI (`output: "export"` for online & offline local use) — **Completed & Pushed**
 - `RF-010C` Claude Code & Antigravity plugin bundles (Tier 1 core commands/skills/hooks + Tier 2 curated Dec 2026 LangChain v1.x handbook skills, Milestone M4) — **Completed & Pushed**
+- `RF-011` 3 canonical enterprise benchmarks, 9-case negative & security test matrix (`SEC-01`–`SEC-09`), opt-in redacted LangSmith adapter, and `uv build` release packaging (MVP 1 Release Gate) — **Completed & Tagged (`v0.1.0`)**
 
 ## Local Development Setup
 
