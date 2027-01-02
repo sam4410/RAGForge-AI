@@ -1,7 +1,7 @@
 {
   "name": "ragforge-ai",
-  "version": "0.1.0",
-  "description": "RAGForge AI \u2014 Problem-first enterprise RAG architecture intelligence, deterministic decision engine, sanitized blueprint export, and verified LangChain v1.x skills.",
+  "version": "0.2.0",
+  "description": "RAGForge AI \u2014 Problem-first enterprise RAG architecture intelligence, deterministic decision engine, sanitized blueprint export, CSEP execution MCP server, and verified LangChain v1.x skills.",
   "author": {
     "name": "Manoj Sharma"
   },
@@ -11,12 +11,15 @@
     "solution-architecture",
     "langchain-v1",
     "langgraph",
-    "governance"
+    "governance",
+    "mcp",
+    "csep"
   ],
   "skills": [
     "./skills",
     "./skills/langchain"
   ],
   "commands": "./commands",
-  "hooks": "./hooks/hooks.json"
+  "hooks": "./hooks/hooks.json",
+  "mcpServers": "./.mcp.json"
 }

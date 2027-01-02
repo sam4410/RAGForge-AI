@@ -30,7 +30,11 @@ from ragforge.domain import (
 )
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
-from ragforge.execution import ExecutionPlanningService
+from ragforge.execution import (
+    AgentAdapterName,
+    ExecutionPlanningService,
+    ExecutionRunnerService,
+)
 from ragforge.governance.approvals import ArchitectureApprovalService
 from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
@@ -1204,6 +1208,184 @@ def plan_approve_cmd(
         return
     for msg in transitions:
         console.print(f"  - {msg}")
+
+
+@app.command("execute")
+def execute_cmd(
+    spec_id: str = typer.Argument(..., help="Approved CSEP specification ID (e.g., SPEC-CORE-001)."),
+    agent: str = typer.Option(
+        "assisted",
+        "--agent",
+        "-a",
+        help="Coding agent adapter: 'claude-code', 'antigravity', or 'assisted'.",
+    ),
+    actor: str = typer.Option("owner", "--actor", help="Human owner authorizing the execution contract."),
+    allow_dirty: bool = typer.Option(
+        False,
+        "--allow-dirty",
+        help="Permit starting execution when the Git working tree has uncommitted changes.",
+    ),
+    retry: bool = typer.Option(False, "--retry", help="Retry a rework-required or interrupted execution."),
+    dry_run: bool = typer.Option(
+        False,
+        "--dry-run",
+        help="Run all CSEP prechecks and generate contract/command preview without spawning external tools.",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Execute one approved CSEP specification via Claude Code, Antigravity, or Assisted mode."""
+    if agent not in ("assisted", "claude-code", "antigravity"):
+        typer.echo(
+            f"Error: unsupported --agent '{agent}'. Choose 'claude-code', 'antigravity', or 'assisted'.",
+            err=True,
+        )
+        raise typer.Exit(code=1)
+    adapter_name: AgentAdapterName = agent  # type: ignore[assignment]
+    try:
+        store = FileProjectStore(workspace)
+        result = ExecutionRunnerService(store, workspace).execute(
+            spec_id,
+            agent=adapter_name,
+            actor=actor,
+            allow_dirty=allow_dirty,
+            retry=retry,
+            dry_run=dry_run,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(result.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"[bold]{result.spec_id}[/bold] ({result.execution_id}) -> "
+        f"adapter=[cyan]{result.adapter}[/cyan], status=[bold]{result.status}[/bold], "
+        f"run_state={result.run_state}"
+    )
+    console.print(f"Contract SHA-256: {result.contract_sha256[:16]}...")
+    console.print(f"Focused context:  {result.context_path}")
+    if result.handoff_path:
+        console.print(f"Handoff JSON:     {result.handoff_path}")
+    if result.recommended_skills:
+        console.print(f"LangChain skills: {', '.join(result.recommended_skills)}")
+    console.print(result.message)
+
+
+@app.command("verify")
+def verify_cmd(
+    actor: str = typer.Option(
+        "ragforge-validator", "--actor", help="Validator actor recorded in the audit trail."
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Run independent L4 Git scope guard, L1-L3 commands, and L5 conformance checks on the active execution."""
+    try:
+        store = FileProjectStore(workspace)
+        outcome = ExecutionRunnerService(store, workspace).verify(actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(outcome.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"Validated [bold]{outcome.spec_id}[/bold] ({outcome.execution_id}): "
+        f"verdict=[bold]{outcome.verdict}[/bold], status={outcome.new_status}, "
+        f"scope={'PASS' if outcome.scope_passed else 'FAIL'}, "
+        f"checks={outcome.automated_checks_passed}/{outcome.automated_checks_total}"
+    )
+    console.print(f"Evidence report: {outcome.report_path}")
+    if outcome.scope_violations:
+        for violation in outcome.scope_violations:
+            console.print(f"  [red]- {violation}[/red]")
+
+
+@app.command("review")
+def review_cmd(
+    spec_id: str = typer.Argument(..., help="Specification ID in `review-pending` state."),
+    approve: bool = typer.Option(False, "--approve", help="Approve L6 human review (completes spec)."),
+    reject: bool = typer.Option(False, "--reject", help="Reject L6 human review (returns for rework)."),
+    actor: str = typer.Option(..., "--actor", help="Human reviewer recording L6 sign-off."),
+    note: str | None = typer.Option(None, "--note", help="Review note (required when rejecting)."),
+    accept_findings: bool = typer.Option(
+        False,
+        "--accept-findings",
+        help="Explicitly acknowledge empty diff or high-severity L5 findings when approving.",
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Record L6 human acceptance or rejection for a validated specification execution."""
+    if approve == reject:
+        typer.echo("Error: pass exactly one of --approve or --reject.", err=True)
+        raise typer.Exit(code=1)
+    try:
+        store = FileProjectStore(workspace)
+        outcome = ExecutionRunnerService(store, workspace).review(
+            spec_id,
+            approve=approve,
+            reviewer=actor,
+            notes=note,
+            accept_findings=accept_findings,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(outcome.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"L6 review recorded for [bold]{outcome.spec_id}[/bold]: "
+        f"status=[bold]{outcome.new_status}[/bold], unlocked={outcome.auto_unlocked}"
+    )
+
+
+@app.command("cancel")
+def cancel_cmd(
+    actor: str = typer.Option("owner", "--actor", help="Human owner cancelling the active execution."),
+    reason: str = typer.Option("Cancelled by user", "--reason", help="Audit reason for cancellation."),
+    discard: bool = typer.Option(
+        False, "--discard", help="Revert application file changes since contract baseline."
+    ),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Cancel the active CSEP execution and release the exclusive workspace lock."""
+    try:
+        store = FileProjectStore(workspace)
+        msg = ExecutionRunnerService(store, workspace).cancel(
+            actor=actor, reason=reason, discard=discard
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps({"message": msg}, indent=2))
+        return
+    console.print(msg)
+
+
+@app.command("mcp")
+def mcp_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+) -> None:
+    """Start the RAGForge AI Stdio MCP Server for Claude Code and Antigravity."""
+    from ragforge.mcp import run_stdio_server
+
+    try:
+        run_stdio_server(workspace=workspace.resolve())
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
 
 
 @app.command("ui")

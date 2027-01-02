@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "ragforge-ai": {
+      "command": "ragforge",
+      "args": [
+        "mcp",
+        "--workspace",
+        "."
+      ]
+    }
+  }
+}

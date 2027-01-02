@@ -1,12 +1,15 @@
-"""Deterministic cross-host governance & safety hook for RAGForge AI plugins (Claude Code & Antigravity).
+"""Deterministic cross-host governance & CSEP scope guard hook for RAGForge AI (Claude Code & Antigravity).
 
-Enforces three non-negotiable guardrails on PreToolUse file writes/edits:
-1. Blocks direct manual edits to immutable `.ragforge/` governance artifacts (snapshots, traces,
-   blueprints, audit logs) so all mutations go through the audited `ragforge` CLI/API.
-2. Blocks accidental commits/writes of unredacted secrets (OpenAI, Google AI, AWS, GitHub,
-   Slack, private keys, DB password URLs) outside local `.env` files.
+Enforces four non-negotiable guardrails on PreToolUse file writes/edits:
+1. Blocks direct manual edits to immutable `.ragforge/` governance & embedded CSEP state files
+   (snapshots, traces, blueprints, audit logs, SQLite state, active contract, execution history).
+2. Blocks accidental writes of unredacted secrets (OpenAI, Google AI, AWS, GitHub, private keys,
+   DB password URLs) outside local `.env` files.
 3. Blocks deprecated LangChain v0.x legacy imports (`LLMChain`, `AgentExecutor`, `RetrievalQA`,
-   `langchain.chains`, `langchain.llms`) in Python files per the Dec 2026 handbook baseline.
+   `langchain.chains`, `langchain.llms`) in production Python files per the Dec 2026 baseline.
+4. Enforces active CSEP ExecutionContract scope boundaries when
+   `.ragforge/csep/.specforge/execution/current-execution.json` is active — blocking edits to
+   `protected_paths`, `forbidden_paths`, and out-of-scope files outside `allowed_create`/`allowed_modify`.
 
 Protocol:
 - Reads tool-call JSON from stdin (supports both Claude Code & Antigravity PreToolUse payloads).
@@ -17,6 +20,7 @@ Protocol:
 from __future__ import annotations
 
 import argparse
+import fnmatch
 import json
 import re
 import sys
@@ -28,6 +32,10 @@ _IMMUTABLE_PATH_MARKERS: tuple[str, ...] = (
     ".ragforge/decisions/traces/",
     ".ragforge/blueprints/",
     ".ragforge/history/audit.jsonl",
+    ".ragforge/csep/.specforge/state/",
+    ".ragforge/csep/.specforge/execution/current-execution.json",
+    ".ragforge/csep/.specforge/execution/execution-history.jsonl",
+    ".ragforge/csep/.specforge/requirements/original-prd.md",
 )
 
 _SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -51,10 +59,27 @@ def _normalize_path(raw_path: str) -> str:
     return raw_path.replace("\\", "/")
 
 
-def _extract_path_and_content(payload: dict[str, Any]) -> tuple[str, str]:
+def _matches_any_glob(rel_path: str, patterns: list[str]) -> bool:
+    norm = _normalize_path(rel_path).removeprefix("./")
+    for pat in patterns:
+        p = _normalize_path(pat).removeprefix("./")
+        if norm == p or fnmatch.fnmatch(norm, p):
+            return True
+        if p.endswith("/**") and norm.startswith(p[:-2]):
+            return True
+        if p.startswith("**/") and fnmatch.fnmatch(norm, p[3:]):
+            return True
+    return False
+
+
+def _extract_path_content_cwd(payload: dict[str, Any]) -> tuple[str, str, str | None]:
     tool_input = payload.get("tool_input") or payload.get("input") or payload
+    if isinstance(payload.get("toolCall"), dict):
+        tc_args = payload["toolCall"].get("args")
+        if isinstance(tc_args, dict):
+            tool_input = tc_args
     if not isinstance(tool_input, dict):
-        return "", ""
+        return "", "", None
     path_val = (
         tool_input.get("file_path")
         or tool_input.get("Path")
@@ -67,21 +92,66 @@ def _extract_path_and_content(payload: dict[str, Any]) -> tuple[str, str]:
         val = tool_input.get(key)
         if isinstance(val, str):
             content_parts.append(val)
-    return str(path_val), "\n".join(content_parts)
+    cwd_val = payload.get("cwd") or tool_input.get("cwd")
+    return str(path_val), "\n".join(content_parts), str(cwd_val) if cwd_val else None
+
+
+def _find_active_csep_contract(raw_path: str, cwd: str | None) -> tuple[Path, dict[str, Any]] | None:
+    search_roots: list[Path] = []
+    if raw_path:
+        target = Path(raw_path)
+        if target.is_absolute():
+            search_roots.append(target.parent)
+    if cwd:
+        search_roots.append(Path(cwd))
+    search_roots.append(Path.cwd())
+
+    visited: set[Path] = set()
+    for start in search_roots:
+        try:
+            resolved = start.resolve()
+        except OSError:
+            continue
+        for base in (resolved, *resolved.parents):
+            if base in visited:
+                continue
+            visited.add(base)
+            cand = base / ".ragforge" / "csep" / ".specforge" / "execution" / "current-execution.json"
+            if cand.is_file():
+                try:
+                    data = json.loads(cand.read_text(encoding="utf-8"))
+                except (OSError, ValueError):
+                    return None
+                if isinstance(data, dict) and isinstance(data.get("scope"), dict):
+                    return base, data
+    return None
+
+
+def _relative_to_workspace(raw_path: str, workspace_root: Path, cwd: str | None) -> str:
+    target = Path(raw_path)
+    if not target.is_absolute():
+        base = Path(cwd).resolve() if cwd else workspace_root
+        target = (base / target).resolve()
+    else:
+        target = target.resolve()
+    try:
+        return target.relative_to(workspace_root.resolve()).as_posix()
+    except ValueError:
+        return _normalize_path(raw_path).removeprefix("./")
 
 
 def evaluate_guard(payload: dict[str, Any]) -> tuple[bool, str]:
     """Return `(allowed, reason)` for a PreToolUse hook payload."""
-    raw_path, content = _extract_path_and_content(payload)
+    raw_path, content, cwd = _extract_path_content_cwd(payload)
     norm_path = _normalize_path(raw_path)
 
-    # 1. Immutable .ragforge governance artifact protection
+    # 1. Immutable .ragforge governance & embedded CSEP state protection
     for marker in _IMMUTABLE_PATH_MARKERS:
         if marker in norm_path:
             return (
                 False,
                 f"BLOCKED by ragforge_guard: '{norm_path}' is an immutable RAGForge governance "
-                "artifact. Use `ragforge` CLI or REST API commands instead of editing it directly.",
+                "or CSEP state artifact. Use `ragforge` CLI, MCP tools, or REST API instead.",
             )
 
     # 2. Secret-leakage prevention (skip explicit local .env files and test fixtures testing redaction)
@@ -106,6 +176,43 @@ def evaluate_guard(payload: dict[str, Any]) -> tuple[bool, str]:
                     f"BLOCKED by ragforge_guard: deprecated LangChain v0.x symbol ({label}) "
                     f"detected in '{norm_path}'. Use verified LangChain v1.x / LangGraph v1.x APIs "
                     "(Runnable LCEL, langchain.agents.create_agent, StateGraph).",
+                )
+
+    # 4. Active CSEP ExecutionContract scope & protected-path enforcement (RF-013)
+    if raw_path:
+        found = _find_active_csep_contract(raw_path, cwd)
+        if found is not None:
+            workspace_root, contract = found
+            rel_path = _relative_to_workspace(raw_path, workspace_root, cwd)
+            scope = contract.get("scope", {})
+            mod_policy = contract.get("modification_policy", {})
+            exec_id = str(contract.get("execution_id", "active"))
+            spec_id = str(contract.get("spec_id", "unknown"))
+
+            protected = list(scope.get("protected_paths") or [])
+            whitelisted = list(mod_policy.get("allow_protected_paths") or [])
+            if _matches_any_glob(rel_path, protected) and not _matches_any_glob(rel_path, whitelisted):
+                return (
+                    False,
+                    f"BLOCKED by ragforge_guard (CSEP {exec_id}/{spec_id}): '{rel_path}' is a protected "
+                    "path under the active ExecutionContract.",
+                )
+
+            forbidden = list(scope.get("forbidden_paths") or [])
+            if _matches_any_glob(rel_path, forbidden):
+                return (
+                    False,
+                    f"BLOCKED by ragforge_guard (CSEP {exec_id}/{spec_id}): '{rel_path}' is in "
+                    "forbidden_paths for the active ExecutionContract.",
+                )
+
+            allowed_all = list(scope.get("allowed_create") or []) + list(scope.get("allowed_modify") or [])
+            allow_unrelated = bool(mod_policy.get("allow_unrelated_modules", False))
+            if not allow_unrelated and allowed_all and not _matches_any_glob(rel_path, allowed_all):
+                return (
+                    False,
+                    f"BLOCKED by ragforge_guard (CSEP {exec_id}/{spec_id}): '{rel_path}' is outside "
+                    f"the active contract scope. Allowed paths: {', '.join(allowed_all)}.",
                 )
 
     return True, "ok"

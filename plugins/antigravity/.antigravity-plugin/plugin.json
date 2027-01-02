@@ -1,9 +1,9 @@
 {
   "$schema": "https://antigravity.google/schemas/v1/plugin.json",
   "name": "ragforge-ai",
-  "displayName": "RAGForge AI \u2014 Enterprise RAG Architecture Intelligence",
-  "version": "0.1.0",
-  "description": "Problem-first, deterministic enterprise RAG architecture intelligence, governance gates, sanitized blueprint export, and verified Dec 2026 LangChain v1.x implementation skills.",
+  "displayName": "RAGForge AI \u2014 Enterprise RAG Architecture & CSEP Execution",
+  "version": "0.2.0",
+  "description": "Problem-first, deterministic enterprise RAG architecture intelligence, governance gates, sanitized blueprint export, embedded SpecForge CSEP MCP execution, and verified Dec 2026 LangChain v1.x skills.",
   "author": {
     "name": "Manoj Sharma"
   },
@@ -14,12 +14,15 @@
     "solution-architecture",
     "langchain-v1",
     "langgraph",
-    "langsmith"
+    "langsmith",
+    "mcp",
+    "csep"
   ],
   "skills": [
     "./skills",
     "./skills/langchain"
   ],
+  "mcpServers": "./mcp_config.json",
   "suggestedPrompts": [
     "Run RAGForge adaptive discovery on my project with ragforge-cmd-discover",
     "Assess data sources, modalities, and Day-1 spikes with ragforge-cmd-assess-data",

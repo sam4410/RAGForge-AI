@@ -1,4 +1,4 @@
-"""Build and validate Claude Code & Antigravity plugin bundles from `plugins/shared/` (ADR-002, RF-010C)."""
+"""Build and validate Claude Code & Antigravity plugin bundles from `plugins/shared/` (ADR-002, RF-010C/RF-013)."""
 
 from __future__ import annotations
 
@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHARED_DIR = ROOT / "plugins" / "shared"
 CLAUDE_DIR = ROOT / "plugins" / "claude-code"
 ANTIGRAVITY_DIR = ROOT / "plugins" / "antigravity"
-PLUGIN_VERSION = "0.1.0"
+PLUGIN_VERSION = "0.2.0"
 
 
 def _clean_dir(path: Path) -> None:
@@ -42,6 +42,17 @@ def _strip_frontmatter(markdown: str) -> tuple[dict[str, str], str]:
     return meta, body
 
 
+def _mcp_server_config() -> dict[str, object]:
+    return {
+        "mcpServers": {
+            "ragforge-ai": {
+                "command": "ragforge",
+                "args": ["mcp", "--workspace", "."],
+            }
+        }
+    }
+
+
 def build_claude_code_plugin() -> Path:
     """Compile `plugins/claude-code/` conforming to Claude Code 2.1.x plugin manifest schema."""
     _clean_dir(CLAUDE_DIR)
@@ -54,7 +65,7 @@ def build_claude_code_plugin() -> Path:
         "version": PLUGIN_VERSION,
         "description": (
             "RAGForge AI — Problem-first enterprise RAG architecture intelligence, deterministic "
-            "decision engine, sanitized blueprint export, and verified LangChain v1.x skills."
+            "decision engine, sanitized blueprint export, CSEP execution MCP server, and verified LangChain v1.x skills."
         ),
         "author": {"name": "Manoj Sharma"},
         "keywords": [
@@ -64,20 +75,26 @@ def build_claude_code_plugin() -> Path:
             "langchain-v1",
             "langgraph",
             "governance",
+            "mcp",
+            "csep",
         ],
         "skills": ["./skills", "./skills/langchain"],
         "commands": "./commands",
         "hooks": "./hooks/hooks.json",
+        "mcpServers": "./.mcp.json",
     }
     (manifest_dir / "plugin.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    (CLAUDE_DIR / ".mcp.json").write_text(
+        json.dumps(_mcp_server_config(), indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
     # 2. Commands & Skills from shared source of truth
     _copy_tree(SHARED_DIR / "commands", CLAUDE_DIR / "commands")
     _copy_tree(SHARED_DIR / "skills", CLAUDE_DIR / "skills")
 
-    # 3. Deterministic PreToolUse hook
+    # 3. Deterministic PreToolUse hook (immutability + secrets + LangChain v1.x + active CSEP scope)
     hooks_dir = CLAUDE_DIR / "hooks"
     hooks_dir.mkdir(parents=True, exist_ok=True)
     shutil.copy2(SHARED_DIR / "hooks" / "ragforge_guard.py", hooks_dir / "ragforge_guard.py")
@@ -114,8 +131,9 @@ def build_claude_code_plugin() -> Path:
         "claude --plugin-dir ./plugins/claude-code\n"
         "```\n\n"
         "Includes `/discover`, `/assess-data`, `/recommend-architecture`, `/generate-blueprint`, "
-        "4 core RAGForge governance skills, 5 curated Dec 2026 LangChain v1.x skills, and the "
-        "deterministic `ragforge_guard.py` PreToolUse hook.\n",
+        "4 core RAGForge governance skills, 5 curated Dec 2026 LangChain v1.x skills, `.mcp.json` "
+        "wiring to `ragforge mcp`, and the unified `ragforge_guard.py` PreToolUse hook (immutability, "
+        "secrets, LangChain v1.x imports, and live CSEP ExecutionContract scope enforcement).\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -132,11 +150,11 @@ def build_antigravity_plugin() -> Path:
     manifest = {
         "$schema": "https://antigravity.google/schemas/v1/plugin.json",
         "name": "ragforge-ai",
-        "displayName": "RAGForge AI — Enterprise RAG Architecture Intelligence",
+        "displayName": "RAGForge AI — Enterprise RAG Architecture & CSEP Execution",
         "version": PLUGIN_VERSION,
         "description": (
             "Problem-first, deterministic enterprise RAG architecture intelligence, governance gates, "
-            "sanitized blueprint export, and verified Dec 2026 LangChain v1.x implementation skills."
+            "sanitized blueprint export, embedded SpecForge CSEP MCP execution, and verified Dec 2026 LangChain v1.x skills."
         ),
         "author": {"name": "Manoj Sharma"},
         "license": "MIT",
@@ -147,8 +165,11 @@ def build_antigravity_plugin() -> Path:
             "langchain-v1",
             "langgraph",
             "langsmith",
+            "mcp",
+            "csep",
         ],
         "skills": ["./skills", "./skills/langchain"],
+        "mcpServers": "./mcp_config.json",
         "suggestedPrompts": [
             "Run RAGForge adaptive discovery on my project with ragforge-cmd-discover",
             "Assess data sources, modalities, and Day-1 spikes with ragforge-cmd-assess-data",
@@ -158,6 +179,9 @@ def build_antigravity_plugin() -> Path:
     }
     (manifest_dir / "plugin.json").write_text(
         json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n"
+    )
+    (ANTIGRAVITY_DIR / "mcp_config.json").write_text(
+        json.dumps(_mcp_server_config(), indent=2) + "\n", encoding="utf-8", newline="\n"
     )
 
     # 2. Skills (Tier 1 + Tier 2) + Antigravity command-wrapper skills from shared commands
@@ -201,7 +225,8 @@ def build_antigravity_plugin() -> Path:
         "Install into your Antigravity plugins directory (`~/.gemini/config/plugins/ragforge-ai`) "
         "or reference directly from a workspace `plugins.json`.\n\n"
         "Includes 4 workflow command skills (`ragforge-cmd-*`), 4 core RAGForge governance skills, "
-        "5 curated Dec 2026 LangChain v1.x skills, and the deterministic `ragforge_guard.py` hook.\n",
+        "5 curated Dec 2026 LangChain v1.x skills, `mcp_config.json` wiring to `ragforge mcp`, "
+        "and the unified `ragforge_guard.py` PreToolUse hook.\n",
         encoding="utf-8",
         newline="\n",
     )
