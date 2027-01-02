@@ -1,15 +1,16 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Compass, ShieldAlert, Scale, FileCode2, Layers } from "lucide-react";
+import { Compass, ShieldAlert, Scale, FileCode2, Layers, Cpu } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { HealthResponse, ProjectOverview } from "@/lib/types";
 import { DiscoveryWizard } from "@/components/DiscoveryWizard";
 import { RiskAndGatePanel } from "@/components/RiskAndGatePanel";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { BlueprintPanel } from "@/components/BlueprintPanel";
+import { ExecutionPanel } from "@/components/ExecutionPanel";
 
-type TabId = "discover" | "risk_gate" | "decision" | "blueprint";
+type TabId = "discover" | "risk_gate" | "decision" | "blueprint" | "execution";
 
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -198,14 +199,15 @@ export default function HomePage() {
 
         {!loading && project && overview && (
           <div className="space-y-6">
-            {/* 4-Stage Workflow Stepper */}
-            <nav aria-label="Workflow stages" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {/* 5-Stage Workflow Stepper (MVP 1 + Phase 2 CSEP Execution) */}
+            <nav aria-label="Workflow stages" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
               {(
                 [
                   { id: "discover", label: "1. Adaptive Discover", icon: Compass },
                   { id: "risk_gate", label: "2. Risk & G1 Gate", icon: ShieldAlert },
                   { id: "decision", label: "3. Recommend & G4", icon: Scale },
                   { id: "blueprint", label: "4. Blueprint Export", icon: FileCode2 },
+                  { id: "execution", label: "5. CSEP Execution", icon: Cpu },
                 ] as const
               ).map(({ id, label, icon: Icon }) => {
                 const active = activeTab === id;
@@ -261,6 +263,14 @@ export default function HomePage() {
                 activeDecision={overview.active_decision}
                 activeBlueprint={overview.active_blueprint}
                 onRefresh={refresh}
+              />
+            )}
+
+            {activeTab === "execution" && (
+              <ExecutionPanel
+                actor={actor}
+                activeBlueprint={overview.active_blueprint}
+                onRefreshOverview={refresh}
               />
             )}
           </div>

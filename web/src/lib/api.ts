@@ -1,8 +1,11 @@
 import type {
+  AgentAdapterName,
   ArchitectureDecision,
   BriefIngestResponse,
   DecisionTrace,
+  ExecutionStatusResponse,
   HealthResponse,
+  KernelPlanStatus,
   Project,
   ProjectOverview,
   QuestionnaireSection,
@@ -10,6 +13,9 @@ import type {
   RequirementStatus,
   RiskAssessment,
   SolutionBlueprint,
+  SpecContextPack,
+  SpecExecutionResult,
+  SpecValidationOutcome,
 } from "./types";
 
 const API_BASE = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").replace(/\/$/, "");
@@ -194,4 +200,71 @@ export const api = {
     apiRequest<{ blueprint: SolutionBlueprint; markdown: string }>(
       `/api/v1/blueprint/${encodeURIComponent(blueprintId)}`
     ),
+
+  // ── Phase 2: CSEP Execution Control Plane ──────────────────────────────────
+  executionStatus: () => apiRequest<ExecutionStatusResponse>("/api/v1/execution/status"),
+
+  compilePlan: (payload: { actor: string; blueprint_id?: string | null; force?: boolean }) =>
+    apiRequest<{
+      project_id: string;
+      blueprint_id: string;
+      kernel_name: string;
+      kernel_version: string;
+      spec_ids: string[];
+      plan: KernelPlanStatus;
+    }>("/api/v1/execution/compile", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  approveSpecs: (payload: { spec_ids: string[]; actor: string; note?: string | null }) =>
+    apiRequest<{ transitions: string[]; plan: KernelPlanStatus }>("/api/v1/execution/approve", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  getSpecContext: (specId: string) =>
+    apiRequest<SpecContextPack>(`/api/v1/execution/specs/${encodeURIComponent(specId)}/context`),
+
+  executeSpec: (payload: {
+    spec_id: string;
+    agent: AgentAdapterName;
+    actor: string;
+    allow_dirty?: boolean;
+    retry?: boolean;
+    dry_run?: boolean;
+  }) =>
+    apiRequest<SpecExecutionResult>("/api/v1/execution/execute", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  verifyExecution: (payload: { actor: string; unverified_gaps?: string[] | null }) =>
+    apiRequest<SpecValidationOutcome>("/api/v1/execution/verify", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  reviewExecution: (
+    specId: string,
+    payload: {
+      approve: boolean;
+      reviewer: string;
+      notes?: string | null;
+      accept_findings?: boolean;
+    }
+  ) =>
+    apiRequest<SpecValidationOutcome>(
+      `/api/v1/execution/specs/${encodeURIComponent(specId)}/review`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  cancelExecution: (payload: { actor: string; reason: string; discard?: boolean }) =>
+    apiRequest<{ message: string }>("/api/v1/execution/cancel", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

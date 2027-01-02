@@ -14,8 +14,12 @@ from ragforge import PRODUCT_NAME, __version__
 from ragforge.api.schemas import (
     ApproveDecisionRequest,
     ApproveG1Request,
+    ApproveSpecsRequest,
     AssignSectionRequest,
+    CancelExecutionRequest,
+    CompilePlanRequest,
     ConfirmAnswerRequest,
+    ExecuteSpecRequest,
     ExportBlueprintRequest,
     IngestBriefRequest,
     ProjectInitRequest,
@@ -26,9 +30,11 @@ from ragforge.api.schemas import (
     ResolveContradictionRequest,
     ResolveOpenQuestionRequest,
     ReviewDecisionRequest,
+    ReviewExecutionRequest,
     ReviseDecisionRequest,
     RiskAssessRequest,
     RiskOverrideRequest,
+    VerifyExecutionRequest,
 )
 from ragforge.blueprint import BlueprintService, render_blueprint_markdown
 from ragforge.catalog import ProviderRegistry, StrategyCatalog
@@ -50,6 +56,7 @@ from ragforge.errors import (
     SchemaValidationError,
     StateTransitionError,
 )
+from ragforge.execution import ExecutionPlanningService, ExecutionRunnerService
 from ragforge.governance.approvals import ArchitectureApprovalService
 from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
@@ -472,6 +479,123 @@ def create_app(
             "handbook_baseline": reg.handbook_baseline,
             "providers": [p.model_dump(mode="json") for p in reg.all_providers],
         }
+
+    # ── Phase 2: Embedded SpecForge CSEP Execution Control Plane (RF-014) ───
+    def _planner() -> ExecutionPlanningService:
+        return ExecutionPlanningService(_store(), resolved_workspace)
+
+    def _runner() -> ExecutionRunnerService:
+        return ExecutionRunnerService(_store(), resolved_workspace)
+
+    @app.get("/api/v1/execution/status")
+    def execution_status() -> dict[str, Any]:
+        planner = _planner()
+        runner = _runner()
+        rag_cfg_path = planner.csep_root / "rag_config.yaml"
+        rag_cfg_yaml = (
+            rag_cfg_path.read_text(encoding="utf-8") if rag_cfg_path.exists() else None
+        )
+        try:
+            info = planner.kernel.kernel_info(planner.csep_root)
+            kernel_info = info.model_dump(mode="json")
+        except ConfigurationError as exc:
+            return {
+                "compiled": False,
+                "kernel_available": False,
+                "kernel_error": exc.message,
+                "kernel": None,
+                "plan": None,
+                "active_scope": None,
+                "rag_config_path": str(rag_cfg_path) if rag_cfg_path.exists() else None,
+                "rag_config_yaml": rag_cfg_yaml,
+            }
+
+        try:
+            plan = planner.status()
+            scope = runner.active_scope()
+        except SchemaValidationError:
+            return {
+                "compiled": False,
+                "kernel_available": True,
+                "kernel_error": None,
+                "kernel": kernel_info,
+                "plan": None,
+                "active_scope": None,
+                "rag_config_path": str(rag_cfg_path) if rag_cfg_path.exists() else None,
+                "rag_config_yaml": rag_cfg_yaml,
+            }
+
+        return {
+            "compiled": True,
+            "kernel_available": True,
+            "kernel_error": None,
+            "kernel": kernel_info,
+            "plan": plan.model_dump(mode="json"),
+            "active_scope": scope.model_dump(mode="json") if scope else None,
+            "rag_config_path": str(rag_cfg_path) if rag_cfg_path.exists() else None,
+            "rag_config_yaml": rag_cfg_yaml,
+        }
+
+    @app.post("/api/v1/execution/compile")
+    def execution_compile(payload: CompilePlanRequest) -> dict[str, Any]:
+        compiled = _planner().compile_plan(
+            actor=payload.actor,
+            blueprint_id=payload.blueprint_id,
+            force=payload.force,
+        )
+        return compiled.model_dump(mode="json")
+
+    @app.post("/api/v1/execution/approve")
+    def execution_approve_specs(payload: ApproveSpecsRequest) -> dict[str, Any]:
+        transitions = _planner().approve_specs(
+            payload.spec_ids, actor=payload.actor, note=payload.note
+        )
+        plan = _planner().status()
+        return {
+            "transitions": transitions,
+            "plan": plan.model_dump(mode="json"),
+        }
+
+    @app.get("/api/v1/execution/specs/{spec_id}/context")
+    def execution_spec_context(spec_id: str) -> dict[str, Any]:
+        return _runner().get_spec_context(spec_id).model_dump(mode="json")
+
+    @app.post("/api/v1/execution/execute")
+    def execution_run_spec(payload: ExecuteSpecRequest) -> dict[str, Any]:
+        result = _runner().execute(
+            payload.spec_id,
+            agent=payload.agent,
+            actor=payload.actor,
+            allow_dirty=payload.allow_dirty,
+            retry=payload.retry,
+            dry_run=payload.dry_run,
+        )
+        return result.model_dump(mode="json")
+
+    @app.post("/api/v1/execution/verify")
+    def execution_verify(payload: VerifyExecutionRequest) -> dict[str, Any]:
+        outcome = _runner().verify(
+            actor=payload.actor, unverified_gaps=payload.unverified_gaps
+        )
+        return outcome.model_dump(mode="json")
+
+    @app.post("/api/v1/execution/specs/{spec_id}/review")
+    def execution_review(spec_id: str, payload: ReviewExecutionRequest) -> dict[str, Any]:
+        outcome = _runner().review(
+            spec_id,
+            approve=payload.approve,
+            reviewer=payload.reviewer,
+            notes=payload.notes,
+            accept_findings=payload.accept_findings,
+        )
+        return outcome.model_dump(mode="json")
+
+    @app.post("/api/v1/execution/cancel")
+    def execution_cancel(payload: CancelExecutionRequest) -> dict[str, Any]:
+        msg = _runner().cancel(
+            actor=payload.actor, reason=payload.reason, discard=payload.discard
+        )
+        return {"message": msg}
 
     # ── Bundled Static Next.js Export (Zero-Node `ragforge ui`) ─────────────
     index_html = resolved_static / "index.html"

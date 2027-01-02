@@ -14,6 +14,7 @@ from ragforge.domain import (
     RequirementStatus,
     RiskTier,
 )
+from ragforge.execution import AgentAdapterName
 
 
 class ProjectInitRequest(RAGForgeModel):
@@ -148,3 +149,54 @@ class ExportBlueprintRequest(RAGForgeModel):
 
     actor: str = Field(default="owner", min_length=1)
     decision_id: str | None = None
+
+
+class CompilePlanRequest(RAGForgeModel):
+    """Compile an approved `SolutionBlueprint` into embedded SpecForge CSEP specs & DAG waves."""
+
+    actor: str = Field(default="owner", min_length=1)
+    blueprint_id: str | None = None
+    force: bool = False
+
+
+class ApproveSpecsRequest(RAGForgeModel):
+    """Approve one or more compiled CSEP specification units (`['all']` or explicit spec IDs)."""
+
+    spec_ids: list[str] = Field(min_length=1)
+    actor: str = Field(min_length=1)
+    note: str | None = None
+
+
+class ExecuteSpecRequest(RAGForgeModel):
+    """Start or dry-run a single approved CSEP specification via a coding agent adapter."""
+
+    spec_id: str = Field(min_length=1)
+    agent: AgentAdapterName = "antigravity"
+    actor: str = Field(default="owner", min_length=1)
+    allow_dirty: bool = False
+    retry: bool = False
+    dry_run: bool = False
+
+
+class VerifyExecutionRequest(RAGForgeModel):
+    """Run independent L4 Git diff scope guard, L1-L3 commands, and L5 conformance checks."""
+
+    actor: str = Field(default="ragforge-validator", min_length=1)
+    unverified_gaps: list[str] | None = None
+
+
+class ReviewExecutionRequest(RAGForgeModel):
+    """Record L6 human acceptance or rejection for a `review-pending` execution."""
+
+    approve: bool
+    reviewer: str = Field(min_length=1)
+    notes: str | None = None
+    accept_findings: bool = False
+
+
+class CancelExecutionRequest(RAGForgeModel):
+    """Cancel the active CSEP execution and release the exclusive workspace lock."""
+
+    actor: str = Field(default="owner", min_length=1)
+    reason: str = Field(default="Cancelled via Web Control Plane", min_length=1)
+    discard: bool = False

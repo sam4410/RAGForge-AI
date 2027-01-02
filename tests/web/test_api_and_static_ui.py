@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import subprocess
 from pathlib import Path
 
 from fastapi.testclient import TestClient
@@ -222,3 +223,109 @@ def test_cli_ui_refuses_non_loopback_host_without_flag(tmp_path: Path) -> None:
     )
     assert res.exit_code == 1
     assert "--allow-network" in res.stderr
+
+
+def _git(repo: Path, *args: str) -> None:
+    proc = subprocess.run(["git", *args], cwd=str(repo), capture_output=True, text=True, check=False)
+    assert proc.returncode == 0, f"git {' '.join(args)} failed: {proc.stderr or proc.stdout}"
+
+
+def test_phase2_csep_execution_control_plane_api_lifecycle(tmp_path: Path) -> None:
+    """RF-014: Full Phase 2 CSEP Execution Control Plane REST API lifecycle."""
+    _git(tmp_path, "init")
+    _git(tmp_path, "config", "user.name", "RAGForge UI Test")
+    _git(tmp_path, "config", "user.email", "ui-test@ragforge.local")
+
+    # Complete MVP 1 flow to produce an approved exported blueprint
+    test_full_api_workflow_discovery_gates_recommend_g4_and_blueprint_export(tmp_path)
+
+    client = TestClient(create_app(tmp_path, config=load_config()))
+
+    # 1. Before compiling, execution/status cleanly reports compiled=False & kernel_available=True
+    r_pre = client.get("/api/v1/execution/status")
+    assert r_pre.status_code == 200
+    pre = r_pre.json()
+    assert pre["compiled"] is False
+    assert pre["kernel_available"] is True
+    assert pre["kernel"]["kernel_name"] == "specforge"
+
+    # 2. Compile blueprint into embedded SpecForge CSEP DAG
+    r_comp = client.post("/api/v1/execution/compile", json={"actor": "manoj", "force": False})
+    assert r_comp.status_code == 200, r_comp.text
+    comp = r_comp.json()
+    assert len(comp["spec_ids"]) == 6
+    assert comp["plan"]["conflicts"] == []
+
+    # 3. Approve all compiled specs via human-owner endpoint
+    r_app = client.post(
+        "/api/v1/execution/approve",
+        json={"spec_ids": ["all"], "actor": "manoj", "note": "Approved from Web UI test"},
+    )
+    assert r_app.status_code == 200, r_app.text
+    assert r_app.json()["plan"]["next_spec_id"] == "SPEC-CORE-001"
+
+    # Commit compiled governance baseline so Git tree starts clean for SpecForge prechecks
+    _git(tmp_path, "add", "-A")
+    _git(tmp_path, "commit", "-m", "chore: baseline compiled CSEP plan for RF-014 API test")
+
+    # 4. Inspect focused SpecContextPack + recommended Dec 2026 LangChain v1.x skills
+    r_ctx = client.get("/api/v1/execution/specs/SPEC-CORE-001/context")
+    assert r_ctx.status_code == 200, r_ctx.text
+    ctx = r_ctx.json()
+    assert "SPEC-CORE-001" in ctx["context_markdown"]
+    assert ctx["rag_config_yaml"] is not None
+    assert "langchain-v1-core-and-models" in ctx["recommended_skills"]
+
+    # 5. Execute SPEC-CORE-001 via Antigravity adapter -> locks ExecutionContract
+    r_exec = client.post(
+        "/api/v1/execution/execute",
+        json={
+            "spec_id": "SPEC-CORE-001",
+            "agent": "antigravity",
+            "actor": "manoj",
+            "dry_run": False,
+        },
+    )
+    assert r_exec.status_code == 200, r_exec.text
+    exec_body = r_exec.json()
+    assert exec_body["status"] == "awaiting_validation"
+
+    r_active = client.get("/api/v1/execution/status")
+    assert r_active.status_code == 200
+    active_scope = r_active.json()["active_scope"]
+    assert active_scope is not None
+    assert active_scope["spec_id"] == "SPEC-CORE-001"
+
+    # 6. Create declared files for SPEC-CORE-001, then run independent L4/L5 verify
+    for rel in active_scope["allowed_create"]:
+        target = tmp_path / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if rel.endswith(".yaml"):
+            target.write_text("schema_version: 1\n", encoding="utf-8", newline="\n")
+        elif rel.startswith("tests/"):
+            target.write_text(
+                '"""Smoke test for RF-014 Web API execution verification."""\n\n\n'
+                "def test_web_exec_smoke() -> None:\n"
+                "    assert True\n",
+                encoding="utf-8",
+                newline="\n",
+            )
+        else:
+            target.write_text('"""RF-014 stub module."""\n', encoding="utf-8", newline="\n")
+
+    r_val = client.post("/api/v1/execution/verify", json={"actor": "manoj"})
+    assert r_val.status_code == 200, r_val.text
+    val = r_val.json()
+    assert val["scope_passed"] is True
+    assert val["verdict"] == "needs_review"
+    assert val["new_status"] == "review-pending"
+
+    # 7. Record L6 human acceptance -> completes SPEC-CORE-001 and unlocks SPEC-SEC-002
+    r_rev = client.post(
+        "/api/v1/execution/specs/SPEC-CORE-001/review",
+        json={"approve": True, "reviewer": "manoj", "notes": "Verified via RF-014 Web Control Plane"},
+    )
+    assert r_rev.status_code == 200, r_rev.text
+    rev = r_rev.json()
+    assert rev["new_status"] == "completed"
+    assert any(item.startswith("SPEC-SEC-002") for item in rev["auto_unlocked"])

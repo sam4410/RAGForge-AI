@@ -285,3 +285,112 @@ export interface BriefIngestResponse {
   }[];
   security_warnings: string[];
 }
+
+export type AgentAdapterName = "antigravity" | "claude-code" | "assisted";
+
+export interface KernelInfo {
+  kernel_name: string;
+  kernel_version: string;
+  csep_root: string;
+  available: boolean;
+}
+
+export interface KernelPlanWave {
+  wave_index: number;
+  spec_ids: string[];
+}
+
+export interface KernelTaskSummary {
+  spec_id: string;
+  seq: number;
+  phase: number;
+  module: string | null;
+  title: string;
+  status: string;
+  depends_on: string[];
+}
+
+export interface KernelPlanStatus {
+  kernel_name: string;
+  kernel_version: string;
+  csep_root: string;
+  total_specs: number;
+  order: string[];
+  waves: KernelPlanWave[];
+  critical_path: string[];
+  critical_weight: number;
+  ready: string[];
+  active: string[];
+  conflicts: string[];
+  tasks: KernelTaskSummary[];
+  next_spec_id: string | null;
+}
+
+export interface ActiveExecutionScope {
+  execution_id: string;
+  spec_id: string;
+  spec_version: string;
+  adapter: string;
+  mode: string;
+  contract_sha256: string;
+  allowed_create: string[];
+  allowed_modify: string[];
+  forbidden_paths: string[];
+  protected_paths: string[];
+  allow_schema_changes: boolean;
+  allow_unrelated_modules: boolean;
+  context_bundle_path: string;
+}
+
+export interface ExecutionStatusResponse {
+  compiled: boolean;
+  kernel_available: boolean;
+  kernel_error: string | null;
+  kernel: KernelInfo | null;
+  plan: KernelPlanStatus | null;
+  active_scope: ActiveExecutionScope | null;
+  rag_config_path: string | null;
+  rag_config_yaml: string | null;
+}
+
+export interface SpecContextPack {
+  spec_id: string;
+  context_markdown: string;
+  rag_config_path: string | null;
+  rag_config_yaml: string | null;
+  recommended_skills: string[];
+  active_scope: ActiveExecutionScope | null;
+}
+
+export interface SpecExecutionResult {
+  execution_id: string;
+  spec_id: string;
+  spec_version: string;
+  adapter: string;
+  mode: string;
+  status: string;
+  run_state: string;
+  spec_status: string;
+  contract_sha256: string;
+  context_path: string;
+  handoff_path: string | null;
+  transcript_path: string | null;
+  command_preview: string[];
+  recommended_skills: string[];
+  message: string;
+}
+
+export interface SpecValidationOutcome {
+  execution_id: string;
+  spec_id: string;
+  verdict: "completed" | "needs_review" | "rework_required";
+  new_status: string;
+  scope_passed: boolean;
+  scope_violations: string[];
+  automated_checks_passed: number;
+  automated_checks_total: number;
+  evidence_path: string;
+  report_path: string;
+  evidence_sha256: string;
+  auto_unlocked: string[];
+}
