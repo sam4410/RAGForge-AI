@@ -19,10 +19,12 @@ from ragforge.api.schemas import (
     CancelExecutionRequest,
     CompilePlanRequest,
     ConfirmAnswerRequest,
+    EvalCheckRequest,
     ExecuteSpecRequest,
     ExportBlueprintRequest,
     IngestBriefRequest,
     ProjectInitRequest,
+    PromoteVariantRequest,
     RecommendRequest,
     RecordAnswerRequest,
     RejectDecisionRequest,
@@ -34,6 +36,8 @@ from ragforge.api.schemas import (
     ReviseDecisionRequest,
     RiskAssessRequest,
     RiskOverrideRequest,
+    RunSweepRequest,
+    SeedDatasetRequest,
     VerifyExecutionRequest,
 )
 from ragforge.blueprint import BlueprintService, render_blueprint_markdown
@@ -57,6 +61,7 @@ from ragforge.errors import (
     StateTransitionError,
 )
 from ragforge.execution import ExecutionPlanningService, ExecutionRunnerService
+from ragforge.experiments import ExperimentService, default_sweep_variants
 from ragforge.governance.approvals import ArchitectureApprovalService
 from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
@@ -596,6 +601,70 @@ def create_app(
             actor=payload.actor, reason=payload.reason, discard=payload.discard
         )
         return {"message": msg}
+
+    # ── Phase 2 Loop B: Empirical RAG Experiment Lab & G9/G10 Gates (RF-015) ─
+    def _experiments() -> ExperimentService:
+        return ExperimentService(_store(), resolved_workspace)
+
+    @app.get("/api/v1/experiments/overview")
+    def experiments_overview() -> dict[str, Any]:
+        svc = _experiments()
+        g9 = svc.load_latest_gate_report("G9")
+        g10 = svc.load_latest_gate_report("G10")
+        rag_cfg_yaml = (
+            svc.rag_config_path.read_text(encoding="utf-8")
+            if svc.rag_config_path.exists()
+            else None
+        )
+        return {
+            "datasets": [d.model_dump(mode="json") for d in svc.list_datasets()],
+            "experiments": [e.model_dump(mode="json") for e in svc.list_experiments()],
+            "default_variants": [v.model_dump(mode="json") for v in default_sweep_variants()],
+            "latest_g9": g9.model_dump(mode="json") if g9 else None,
+            "latest_g10": g10.model_dump(mode="json") if g10 else None,
+            "rag_config_path": str(svc.rag_config_path) if svc.rag_config_path.exists() else None,
+            "rag_config_yaml": rag_cfg_yaml,
+        }
+
+    @app.post("/api/v1/experiments/datasets/seed")
+    def experiments_seed_dataset(payload: SeedDatasetRequest) -> dict[str, Any]:
+        ds = _experiments().seed_starter_dataset(
+            dataset_id=payload.dataset_id, actor=payload.actor
+        )
+        return ds.model_dump(mode="json")
+
+    @app.post("/api/v1/experiments/sweep")
+    def experiments_run_sweep(payload: RunSweepRequest) -> dict[str, Any]:
+        exp = _experiments().run_sweep(
+            dataset_id=payload.dataset_id,
+            variants=payload.variants,
+            actor=payload.actor,
+            blueprint_id=payload.blueprint_id,
+        )
+        return exp.model_dump(mode="json")
+
+    @app.post("/api/v1/experiments/{experiment_id}/promote")
+    def experiments_promote(
+        experiment_id: str, payload: PromoteVariantRequest
+    ) -> dict[str, Any]:
+        updated, cfg_path = _experiments().promote_variant(
+            experiment_id, payload.run_id, actor=payload.actor
+        )
+        return {
+            "experiment": updated.model_dump(mode="json"),
+            "rag_config_path": cfg_path,
+        }
+
+    @app.post("/api/v1/eval/check")
+    def eval_check_gate(payload: EvalCheckRequest) -> dict[str, Any]:
+        report = _experiments().check_gate(
+            payload.gate,
+            experiment_id=payload.experiment_id,
+            run_id=payload.run_id,
+            signoff_actor=payload.signoff_actor,
+            signoff_rationale=payload.signoff_rationale,
+        )
+        return report.model_dump(mode="json")
 
     # ── Bundled Static Next.js Export (Zero-Node `ragforge ui`) ─────────────
     index_html = resolved_static / "index.html"

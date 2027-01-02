@@ -15,6 +15,7 @@ from ragforge.domain import (
     RiskTier,
 )
 from ragforge.execution import AgentAdapterName
+from ragforge.experiments import EmpiricalGateId, RAGConfigVariant
 
 
 class ProjectInitRequest(RAGForgeModel):
@@ -200,3 +201,36 @@ class CancelExecutionRequest(RAGForgeModel):
     actor: str = Field(default="owner", min_length=1)
     reason: str = Field(default="Cancelled via Web Control Plane", min_length=1)
     discard: bool = False
+
+
+class SeedDatasetRequest(RAGForgeModel):
+    """Seed a deterministic starter Loop B GoldenDataset."""
+
+    dataset_id: str = Field(default="GDS-001", min_length=1)
+    actor: str = Field(default="owner", min_length=1)
+
+
+class RunSweepRequest(RAGForgeModel):
+    """Run a Loop B hyperparameter sweep over `rag_config.yaml` variants."""
+
+    dataset_id: str = Field(default="GDS-001", min_length=1)
+    actor: str = Field(default="owner", min_length=1)
+    variants: list[RAGConfigVariant] | None = None
+    blueprint_id: str | None = None
+
+
+class PromoteVariantRequest(RAGForgeModel):
+    """Promote a G9-passing Loop B experiment arm into `.ragforge/csep/rag_config.yaml`."""
+
+    run_id: str = Field(min_length=1)
+    actor: str = Field(min_length=1)
+
+
+class EvalCheckRequest(RAGForgeModel):
+    """Evaluate deterministic G9 (Empirical Quality) or G10 (Release Readiness) gate."""
+
+    gate: EmpiricalGateId = "G9"
+    experiment_id: str | None = None
+    run_id: str | None = None
+    signoff_actor: str | None = None
+    signoff_rationale: str | None = None

@@ -3,13 +3,18 @@ import type {
   ArchitectureDecision,
   BriefIngestResponse,
   DecisionTrace,
+  EmpiricalGateReport,
   ExecutionStatusResponse,
+  ExperimentsOverview,
+  GoldenDatasetSummary,
   HealthResponse,
   KernelPlanStatus,
   Project,
   ProjectOverview,
   QuestionnaireSection,
   QuestionsResponse,
+  RAGConfigVariant,
+  RAGExperiment,
   RequirementStatus,
   RiskAssessment,
   SolutionBlueprint,
@@ -264,6 +269,50 @@ export const api = {
 
   cancelExecution: (payload: { actor: string; reason: string; discard?: boolean }) =>
     apiRequest<{ message: string }>("/api/v1/execution/cancel", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  // ── Phase 2 Loop B: Empirical RAG Experiment Lab & G9/G10 Gates ────────────
+  experimentsOverview: () => apiRequest<ExperimentsOverview>("/api/v1/experiments/overview"),
+
+  seedGoldenDataset: (payload: { dataset_id?: string; actor: string }) =>
+    apiRequest<GoldenDatasetSummary>("/api/v1/experiments/datasets/seed", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  runExperimentSweep: (payload: {
+    dataset_id: string;
+    actor: string;
+    variants?: RAGConfigVariant[] | null;
+    blueprint_id?: string | null;
+  }) =>
+    apiRequest<RAGExperiment>("/api/v1/experiments/sweep", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  promoteExperimentVariant: (
+    experimentId: string,
+    payload: { run_id: string; actor: string }
+  ) =>
+    apiRequest<{ experiment: RAGExperiment; rag_config_path: string }>(
+      `/api/v1/experiments/${encodeURIComponent(experimentId)}/promote`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      }
+    ),
+
+  checkEmpiricalGate: (payload: {
+    gate: "G9" | "G10";
+    experiment_id?: string | null;
+    run_id?: string | null;
+    signoff_actor?: string | null;
+    signoff_rationale?: string | null;
+  }) =>
+    apiRequest<EmpiricalGateReport>("/api/v1/eval/check", {
       method: "POST",
       body: JSON.stringify(payload),
     }),

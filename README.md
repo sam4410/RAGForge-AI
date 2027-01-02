@@ -23,7 +23,8 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-011` 3 canonical enterprise benchmarks, 9-case negative & security test matrix (`SEC-01`–`SEC-09`), opt-in redacted LangSmith adapter, and `uv build` release packaging (MVP 1 Release Gate) — **Completed & Tagged (`v0.1.0`)**
 - `RF-012` Embedded SpecForge `v1.10.1` CSEP kernel behind `ExecutionKernelPort`, Blueprint-to-RAG-Specs compiler (streaming multi-source connectors, LangChain v1.x constitution, `rag_config.yaml`), DAG waves, `ragforge plan` CLI & contract tests (Phase 2) — **Completed & Pushed**
 - `RF-013` Coding Agent Execution Adapters (`Claude Code`, `Antigravity`, `Assisted` via `ragforge execute|verify|review|cancel`), Stdio MCP Server (`ragforge mcp`, zero human-gate bypass), and Unified PreToolUse Scope + RAG Guard Hook (Phase 2) — **Completed & Pushed**
-- `RF-014` Next.js Web Control Plane Execution View (Stage 5 CSEP Execution: DAG Waves board, human spec approval, live Active Contract Scope guard card, focused Context/Skills & `rag_config.yaml` inspector, and L6 Human Review UI) + 8 Phase 2 FastAPI REST endpoints — **Completed & Verified**
+- `RF-014` Next.js Web Control Plane Execution View (Stage 5 CSEP Execution: DAG Waves board, human spec approval, live Active Contract Scope guard card, focused Context/Skills & `rag_config.yaml` inspector, and L6 Human Review UI) + 8 Phase 2 FastAPI REST endpoints — **Completed & Pushed**
+- `RF-015` Loop B Empirical RAG Lab (`GoldenDataset`, `LocalDeterministicRAGEvaluator` chunking/hybrid/rerank/ACL sweeps, winning `rag_config.yaml` promotion, deterministic `G9`/`G10` empirical gates, `ragforge experiment` / `ragforge eval check` CLI, MCP tools, FastAPI routes, and Next.js Stage 6 Experiment Lab UI) — **Completed & Tagged (`v0.2.0` — Phase 2 Complete!)**
 
 ## Local Development Setup
 

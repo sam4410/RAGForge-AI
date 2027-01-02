@@ -35,6 +35,7 @@ from ragforge.execution import (
     ExecutionPlanningService,
     ExecutionRunnerService,
 )
+from ragforge.experiments import EmpiricalGateId, ExperimentService
 from ragforge.governance.approvals import ArchitectureApprovalService
 from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
@@ -54,6 +55,8 @@ catalog_app = typer.Typer(help="Inspect 6D RAG strategy taxonomy and technology 
 decision_app = typer.Typer(help="Run deterministic constraints, candidate generation, scoring, and approvals.")
 blueprint_app = typer.Typer(help="Export sanitized SolutionBlueprints and SpecForge handoff bundles.")
 plan_app = typer.Typer(help="Compile approved blueprints into embedded SpecForge CSEP specs & DAG waves (Phase 2).")
+experiment_app = typer.Typer(help="Run Loop B Golden Dataset sweeps and promote winning rag_config.yaml variants.")
+eval_app = typer.Typer(help="Evaluate deterministic G9 (Empirical Quality) and G10 (Release Readiness) gates.")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
@@ -63,6 +66,8 @@ app.add_typer(catalog_app, name="catalog")
 app.add_typer(decision_app, name="decision")
 app.add_typer(blueprint_app, name="blueprint")
 app.add_typer(plan_app, name="plan")
+app.add_typer(experiment_app, name="experiment")
+app.add_typer(eval_app, name="eval")
 
 console = Console()
 
@@ -1386,6 +1391,180 @@ def mcp_cmd(
     except RAGForgeError as exc:
         typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
         raise typer.Exit(code=1) from exc
+
+
+@experiment_app.command("seed-dataset")
+def experiment_seed_dataset_cmd(
+    dataset_id: str = typer.Option("GDS-001", "--dataset-id", help="Golden dataset identifier."),
+    actor: str = typer.Option("owner", "--actor", help="Actor creating the golden dataset."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Seed a deterministic starter GoldenDataset covering IDs, policies, abstention, and ACL negative tests."""
+    try:
+        svc = ExperimentService(FileProjectStore(workspace), workspace)
+        ds = svc.seed_starter_dataset(dataset_id=dataset_id, actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(ds.model_dump_json(indent=2))
+        return
+    console.print(
+        f"Seeded GoldenDataset [bold]{ds.dataset_id}[/bold] v{ds.version} "
+        f"({len(ds.documents)} docs, {len(ds.cases)} cases, sha={ds.sha256[:19]}...)"
+    )
+
+
+@experiment_app.command("sweep")
+def experiment_sweep_cmd(
+    dataset_id: str = typer.Option("GDS-001", "--dataset-id", help="Golden dataset ID to evaluate against."),
+    actor: str = typer.Option("owner", "--actor", help="Actor running the Loop B sweep."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Run a Loop B hyperparameter sweep over `rag_config.yaml` variants and score each arm against G9."""
+    try:
+        svc = ExperimentService(FileProjectStore(workspace), workspace)
+        exp = svc.run_sweep(dataset_id=dataset_id, actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(exp.model_dump_json(indent=2))
+        return
+
+    table = Table(
+        title=f"Loop B Experiment {exp.experiment_id} (dataset={exp.dataset_id} v{exp.dataset_version}, winner={exp.recommended_winner_run_id or 'none'})"
+    )
+    table.add_column("Run ID", style="cyan")
+    table.add_column("Variant")
+    table.add_column("Recall@10")
+    table.add_column("Faithful")
+    table.add_column("Citations")
+    table.add_column("ACL Leak")
+    table.add_column("P95 ms")
+    table.add_column("G9 Gate")
+    for run in exp.runs:
+        m = run.metrics
+        table.add_row(
+            run.run_id,
+            run.variant.label,
+            f"{m.recall_at_10:.2f}",
+            f"{m.faithfulness_groundedness:.2f}",
+            f"{m.citation_attribution_accuracy:.2f}",
+            f"{m.acl_leakage_rate:.2f}",
+            f"{m.p95_end_to_end_latency_ms:.0f}",
+            "[green]PASS[/green]" if run.g9_report.passed else "[red]FAIL[/red]",
+        )
+    console.print(table)
+
+
+@experiment_app.command("list")
+def experiment_list_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """List persisted Loop B RAG experiments and promoted winners."""
+    try:
+        svc = ExperimentService(FileProjectStore(workspace), workspace)
+        exps = svc.list_experiments()
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps([e.model_dump(mode="json") for e in exps], indent=2))
+        return
+    if not exps:
+        console.print("No Loop B experiments found. Run `ragforge experiment seed-dataset` then `ragforge experiment sweep`.")
+        return
+    for e in exps:
+        console.print(
+            f"- [bold]{e.experiment_id}[/bold] (dataset={e.dataset_id}, arms={len(e.runs)}, "
+            f"winner={e.recommended_winner_run_id or 'none'}, promoted={e.promoted_run_id or 'none'})"
+        )
+
+
+@experiment_app.command("promote")
+def experiment_promote_cmd(
+    experiment_id: str = typer.Argument(..., help="RAGExperiment ID (e.g., EXP-001)."),
+    run_id: str = typer.Argument(..., help="Winning G9-passing Run ID (e.g., EXP-001-R02)."),
+    actor: str = typer.Option(..., "--actor", help="Human engineer promoting the winning rag_config.yaml."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Promote a G9-passing Loop B experiment arm into versioned `.ragforge/csep/rag_config.yaml`."""
+    try:
+        svc = ExperimentService(FileProjectStore(workspace), workspace)
+        updated, cfg_path = svc.promote_variant(experiment_id, run_id, actor=actor)
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(
+            json.dumps(
+                {"experiment": updated.model_dump(mode="json"), "rag_config_path": cfg_path},
+                indent=2,
+            )
+        )
+        return
+    console.print(
+        f"Promoted [bold green]{run_id}[/bold green] from {experiment_id} -> {cfg_path}"
+    )
+
+
+@eval_app.command("check")
+def eval_check_cmd(
+    gate: str = typer.Option("G9", "--gate", help="Empirical gate to verify: 'G9' or 'G10'."),
+    experiment_id: str | None = typer.Option(None, "--experiment-id", help="Target experiment ID (defaults to latest)."),
+    run_id: str | None = typer.Option(None, "--run-id", help="Target run ID (defaults to promoted/winner)."),
+    actor: str | None = typer.Option(None, "--actor", help="Human sign-off actor (required for G10 on high-risk plans)."),
+    rationale: str | None = typer.Option(None, "--rationale", help="Human release sign-off rationale for G10."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Verify deterministic G9 or G10 empirical gate (exits 0 on PASS, 2 on FAIL for CI/SpecForge)."""
+    gate_upper = gate.upper()
+    if gate_upper not in ("G9", "G10"):
+        typer.echo(f"Error: unsupported --gate '{gate}'. Choose 'G9' or 'G10'.", err=True)
+        raise typer.Exit(code=1)
+    gate_id: EmpiricalGateId = gate_upper  # type: ignore[assignment]
+    try:
+        svc = ExperimentService(FileProjectStore(workspace), workspace)
+        report = svc.check_gate(
+            gate_id,
+            experiment_id=experiment_id,
+            run_id=run_id,
+            signoff_actor=actor,
+            signoff_rationale=rationale,
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(report.model_dump_json(indent=2))
+    else:
+        status_str = "[bold green]PASS[/bold green]" if report.passed else "[bold red]FAIL[/bold red]"
+        console.print(
+            f"Gate [bold]{report.gate}[/bold] ({report.experiment_id}/{report.run_id}): {status_str}"
+        )
+        for chk in report.checks:
+            mark = "[green]PASS[/green]" if chk.passed else "[red]FAIL[/red]"
+            console.print(
+                f"  - [{chk.layer}] {chk.metric_name}: {chk.actual} ({chk.operator} {chk.threshold} {chk.unit}) -> {mark}"
+            )
+        if report.blocking_failures:
+            console.print("[red]Blocking failures:[/red]")
+            for fail in report.blocking_failures:
+                console.print(f"  * {fail}")
+
+    if not report.passed:
+        raise typer.Exit(code=2)
 
 
 @app.command("ui")

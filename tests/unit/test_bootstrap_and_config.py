@@ -19,7 +19,7 @@ runner = CliRunner()
 def test_package_metadata() -> None:
     assert PRODUCT_NAME == "RAGForge AI"
     assert WORKSPACE_DIR_NAME == ".ragforge"
-    assert __version__ == "0.1.0"
+    assert __version__ == "0.2.0"
 
 
 def test_config_defaults_are_offline_and_loopback(monkeypatch: pytest.MonkeyPatch) -> None:

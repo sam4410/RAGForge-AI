@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "ragforge"
-version = "0.1.0"
+version = "0.2.0"
 description = "RAGForge AI — Guided enterprise RAG architecture intelligence, blueprint generation, and lifecycle engineering."
 readme = "README.md"
 requires-python = ">=3.12"

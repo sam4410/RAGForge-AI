@@ -394,3 +394,103 @@ export interface SpecValidationOutcome {
   evidence_sha256: string;
   auto_unlocked: string[];
 }
+
+export interface GoldenDatasetSummary {
+  dataset_id: string;
+  version: string;
+  project_id: string;
+  owner: string;
+  description: string;
+  documents: { doc_id: string; title: string; allowed_principals: string[] }[];
+  cases: { case_id: string; query: string; category: string; should_abstain: boolean }[];
+  sha256: string;
+}
+
+export interface RAGConfigVariant {
+  variant_id: string;
+  label: string;
+  splitter: "recursive_character" | "parent_child" | "semantic";
+  chunk_size: number;
+  chunk_overlap: number;
+  retrieval_mode: "dense_vector" | "hybrid_rrf" | "graph_vector_hybrid" | "sql_readonly";
+  top_k: number;
+  hybrid_dense_weight: number;
+  hybrid_sparse_weight: number;
+  reranker_enabled: boolean;
+  reranker_top_n: number;
+  prompt_version: string;
+  acl_pre_filter_enabled: boolean;
+}
+
+export interface ExperimentMetrics {
+  recall_at_10: number;
+  context_precision_at_5: number;
+  faithfulness_groundedness: number;
+  citation_attribution_accuracy: number;
+  abstention_accuracy: number;
+  p95_end_to_end_latency_ms: number;
+  projected_monthly_cost_usd: number;
+  acl_leakage_rate: number;
+  cases_evaluated: number;
+}
+
+export interface GateCheckItem {
+  layer: string;
+  metric_name: string;
+  actual: number;
+  threshold: number;
+  operator: ">=" | "<=" | "==";
+  unit: string;
+  mandatory_blocker: boolean;
+  passed: boolean;
+}
+
+export interface EmpiricalGateReport {
+  gate: "G9" | "G10";
+  project_id: string;
+  experiment_id: string;
+  run_id: string;
+  passed: boolean;
+  checks: GateCheckItem[];
+  blocking_failures: string[];
+  advisory_warnings: string[];
+  dataset_id: string;
+  dataset_version: string;
+  config_sha256: string;
+  signoff_actor: string | null;
+  signoff_rationale: string | null;
+}
+
+export interface ExperimentRun {
+  run_id: string;
+  experiment_id: string;
+  variant: RAGConfigVariant;
+  metrics: ExperimentMetrics;
+  config_sha256: string;
+  dataset_sha256: string;
+  g9_report: EmpiricalGateReport;
+  promoted: boolean;
+}
+
+export interface RAGExperiment {
+  experiment_id: string;
+  project_id: string;
+  blueprint_id: string;
+  dataset_id: string;
+  dataset_version: string;
+  baseline_config_version: string;
+  actor: string;
+  runs: ExperimentRun[];
+  recommended_winner_run_id: string | null;
+  promoted_run_id: string | null;
+}
+
+export interface ExperimentsOverview {
+  datasets: GoldenDatasetSummary[];
+  experiments: RAGExperiment[];
+  default_variants: RAGConfigVariant[];
+  latest_g9: EmpiricalGateReport | null;
+  latest_g10: EmpiricalGateReport | null;
+  rag_config_path: string | null;
+  rag_config_yaml: string | null;
+}

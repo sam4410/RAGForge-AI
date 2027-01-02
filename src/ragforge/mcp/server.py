@@ -26,6 +26,7 @@ from ragforge.execution import (
     ExecutionPlanningService,
     ExecutionRunnerService,
 )
+from ragforge.experiments import EmpiricalGateId, ExperimentService
 from ragforge.infrastructure.file_store import FileProjectStore
 
 # Explicitly forbidden human-authority operations that MUST NEVER be exposed via MCP.
@@ -40,6 +41,8 @@ FORBIDDEN_MCP_ACTIONS: tuple[str, ...] = (
     "authorize_execution",
     "cancel_execution",
     "override_risk",
+    "promote_variant",
+    "signoff_g10",
 )
 
 REGISTERED_MCP_TOOLS: tuple[str, ...] = (
@@ -50,6 +53,8 @@ REGISTERED_MCP_TOOLS: tuple[str, ...] = (
     "ragforge_submit_implementation_report",
     "ragforge_validate_spec",
     "ragforge_list_langchain_skills",
+    "ragforge_list_experiments",
+    "ragforge_eval_check",
 )
 
 SERVER_INSTRUCTIONS = (
@@ -181,6 +186,30 @@ class RagForgeMCPService:
             "baseline": "LangChain v1.x / LangGraph v1.x / LangSmith (Dec 2026 Handbook)",
             "skills": list(ALL_CURATED_LANGCHAIN_SKILLS),
         }
+
+    def list_experiments(self) -> dict[str, Any]:
+        """Return persisted Loop B Golden Datasets, RAGExperiments, and latest G9/G10 reports."""
+        svc = ExperimentService(self._store(), self.workspace)
+        g9 = svc.load_latest_gate_report("G9")
+        g10 = svc.load_latest_gate_report("G10")
+        return {
+            "datasets": [d.model_dump(mode="json") for d in svc.list_datasets()],
+            "experiments": [e.model_dump(mode="json") for e in svc.list_experiments()],
+            "latest_g9": g9.model_dump(mode="json") if g9 else None,
+            "latest_g10": g10.model_dump(mode="json") if g10 else None,
+        }
+
+    def eval_check(
+        self,
+        *,
+        gate: EmpiricalGateId = "G9",
+        experiment_id: str | None = None,
+        run_id: str | None = None,
+    ) -> dict[str, Any]:
+        """Evaluate G9 or G10 empirical gate read-only (never records human G10 sign-off over MCP)."""
+        svc = ExperimentService(self._store(), self.workspace)
+        report = svc.check_gate(gate, experiment_id=experiment_id, run_id=run_id)
+        return report.model_dump(mode="json")
 
 
 def create_mcp_server(workspace: Path | None = None) -> Any:
@@ -328,6 +357,33 @@ def create_mcp_server(workspace: Path | None = None) -> Any:
     )
     def tool_list_langchain_skills() -> dict[str, Any]:
         return svc.list_langchain_skills()
+
+    @tool(
+        name="ragforge_list_experiments",
+        description="List Loop B Golden Datasets, RAGExperiment sweep results, and latest G9/G10 empirical gate reports.",
+        annotations=read_only_ann,
+    )
+    def tool_list_experiments() -> dict[str, Any]:
+        return svc.list_experiments()
+
+    @tool(
+        name="ragforge_eval_check",
+        description=(
+            "Check the deterministic G9 (Empirical RAG Quality) or G10 (Release Readiness) gate "
+            "against the approved EvaluationPlan thresholds. Never promotes variants or signs off G10."
+        ),
+        annotations=read_only_ann,
+    )
+    def tool_eval_check(
+        gate: str = "G9",
+        experiment_id: str | None = None,
+        run_id: str | None = None,
+    ) -> dict[str, Any]:
+        upper = gate.upper()
+        if upper not in ("G9", "G10"):
+            raise ValueError(f"Unsupported gate '{gate}'. Expected 'G9' or 'G10'.")
+        gate_id: EmpiricalGateId = upper  # type: ignore[assignment]
+        return svc.eval_check(gate=gate_id, experiment_id=experiment_id, run_id=run_id)
 
     return mcp
 

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Compass, ShieldAlert, Scale, FileCode2, Layers, Cpu } from "lucide-react";
+import { Compass, ShieldAlert, Scale, FileCode2, Layers, Cpu, FlaskConical } from "lucide-react";
 import { api, ApiError } from "@/lib/api";
 import type { HealthResponse, ProjectOverview } from "@/lib/types";
 import { DiscoveryWizard } from "@/components/DiscoveryWizard";
@@ -9,8 +9,9 @@ import { RiskAndGatePanel } from "@/components/RiskAndGatePanel";
 import { DecisionPanel } from "@/components/DecisionPanel";
 import { BlueprintPanel } from "@/components/BlueprintPanel";
 import { ExecutionPanel } from "@/components/ExecutionPanel";
+import { ExperimentPanel } from "@/components/ExperimentPanel";
 
-type TabId = "discover" | "risk_gate" | "decision" | "blueprint" | "execution";
+type TabId = "discover" | "risk_gate" | "decision" | "blueprint" | "execution" | "experiments";
 
 export default function HomePage() {
   const [health, setHealth] = useState<HealthResponse | null>(null);
@@ -199,8 +200,8 @@ export default function HomePage() {
 
         {!loading && project && overview && (
           <div className="space-y-6">
-            {/* 5-Stage Workflow Stepper (MVP 1 + Phase 2 CSEP Execution) */}
-            <nav aria-label="Workflow stages" className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {/* 6-Stage Dual-Loop Workflow Stepper (MVP 1 + Phase 2 Loop A & Loop B) */}
+            <nav aria-label="Workflow stages" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
               {(
                 [
                   { id: "discover", label: "1. Adaptive Discover", icon: Compass },
@@ -208,6 +209,7 @@ export default function HomePage() {
                   { id: "decision", label: "3. Recommend & G4", icon: Scale },
                   { id: "blueprint", label: "4. Blueprint Export", icon: FileCode2 },
                   { id: "execution", label: "5. CSEP Execution", icon: Cpu },
+                  { id: "experiments", label: "6. Experiment Lab", icon: FlaskConical },
                 ] as const
               ).map(({ id, label, icon: Icon }) => {
                 const active = activeTab === id;
@@ -271,6 +273,13 @@ export default function HomePage() {
                 actor={actor}
                 activeBlueprint={overview.active_blueprint}
                 onRefreshOverview={refresh}
+              />
+            )}
+
+            {activeTab === "experiments" && (
+              <ExperimentPanel
+                actor={actor}
+                activeBlueprint={overview.active_blueprint}
               />
             )}
           </div>
