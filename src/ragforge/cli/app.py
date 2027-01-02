@@ -30,6 +30,7 @@ from ragforge.domain import (
 )
 from ragforge.domain.serialization import export_json_schemas
 from ragforge.errors import ConfigurationError, RAGForgeError
+from ragforge.execution import ExecutionPlanningService
 from ragforge.governance.approvals import ArchitectureApprovalService
 from ragforge.governance.impact import analyze_spec_change
 from ragforge.infrastructure.file_store import FileProjectStore
@@ -48,6 +49,7 @@ gate_app = typer.Typer(help="Evaluate G1 completeness gates, resolve contradicti
 catalog_app = typer.Typer(help="Inspect 6D RAG strategy taxonomy and technology provider registry.")
 decision_app = typer.Typer(help="Run deterministic constraints, candidate generation, scoring, and approvals.")
 blueprint_app = typer.Typer(help="Export sanitized SolutionBlueprints and SpecForge handoff bundles.")
+plan_app = typer.Typer(help="Compile approved blueprints into embedded SpecForge CSEP specs & DAG waves (Phase 2).")
 app.add_typer(config_app, name="config")
 app.add_typer(schemas_app, name="schemas")
 app.add_typer(discover_app, name="discover")
@@ -56,6 +58,7 @@ app.add_typer(gate_app, name="gate")
 app.add_typer(catalog_app, name="catalog")
 app.add_typer(decision_app, name="decision")
 app.add_typer(blueprint_app, name="blueprint")
+app.add_typer(plan_app, name="plan")
 
 console = Console()
 
@@ -1078,6 +1081,129 @@ def blueprint_export_cmd(
     )
     for fpath in export_res.files_written:
         console.print(f"  - {fpath}")
+
+
+@plan_app.command("compile")
+def plan_compile_cmd(
+    blueprint_id: str | None = typer.Option(
+        None, "--blueprint-id", help="Approved SolutionBlueprint ID (defaults to active blueprint)."
+    ),
+    actor: str = typer.Option("owner", "--actor", help="Actor compiling the CSEP plan."),
+    force: bool = typer.Option(False, "--force", help="Overwrite an existing compiled CSEP workspace."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Compile an approved SolutionBlueprint into embedded SpecForge CSEP specs & DAG waves."""
+    try:
+        store = FileProjectStore(workspace)
+        compiled = ExecutionPlanningService(store, workspace).compile_plan(
+            actor=actor, blueprint_id=blueprint_id, force=force
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(compiled.model_dump_json(indent=2))
+        return
+
+    console.print(
+        f"Compiled [bold]{len(compiled.spec_ids)}[/bold] RAG specs into "
+        f"{compiled.kernel_name} v{compiled.kernel_version} "
+        f"(validation_score={compiled.validation.overall_score}/100, blockers=0)"
+    )
+    console.print(f"CSEP root: {compiled.csep_root}")
+    console.print(f"Parameterized rag_config.yaml: {compiled.rag_config_path}")
+    for wave in compiled.plan.waves:
+        console.print(f"  Wave {wave.wave_index}: {', '.join(wave.spec_ids)}")
+
+
+@plan_app.command("status")
+def plan_status_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Display compiled CSEP DAG waves, critical path, and live per-spec statuses."""
+    try:
+        store = FileProjectStore(workspace)
+        plan = ExecutionPlanningService(store, workspace).status()
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(plan.model_dump_json(indent=2))
+        return
+
+    table = Table(
+        title=f"RAGForge CSEP Execution Plan ({plan.kernel_name} v{plan.kernel_version}, next={plan.next_spec_id or 'none'})"
+    )
+    table.add_column("Seq")
+    table.add_column("Spec ID", style="cyan")
+    table.add_column("Phase")
+    table.add_column("Status")
+    table.add_column("Depends On")
+    table.add_column("Title")
+    for t in plan.tasks:
+        table.add_row(
+            str(t.seq),
+            t.spec_id,
+            str(t.phase),
+            t.status,
+            ", ".join(t.depends_on) or "-",
+            t.title,
+        )
+    console.print(table)
+    console.print(
+        f"Critical path ({plan.critical_weight} pts): {' -> '.join(plan.critical_path)}"
+    )
+
+
+@plan_app.command("next")
+def plan_next_cmd(
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Show the next eligible ready specification unit from the CSEP DAG."""
+    try:
+        store = FileProjectStore(workspace)
+        nxt = ExecutionPlanningService(store, workspace).next_ready()
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps({"next_spec_id": nxt}, indent=2))
+        return
+    if nxt is None:
+        console.print("No specs are currently ready. Approve compiled specs via `ragforge plan approve all --actor <you>`.")
+        return
+    console.print(f"Next ready specification: [bold cyan]{nxt}[/bold cyan]")
+
+
+@plan_app.command("approve")
+def plan_approve_cmd(
+    spec_ids: list[str] = typer.Argument(..., help="Spec ID(s) to approve, or 'all'."),
+    actor: str = typer.Option(..., "--actor", help="Human owner approving the specification unit(s)."),
+    note: str | None = typer.Option(None, "--note", help="Optional approval audit note."),
+    workspace: Path = typer.Option(Path("."), "--workspace", "-w", help="Project workspace path."),
+    as_json: bool = typer.Option(False, "--json", help="Emit machine-readable JSON output."),
+) -> None:
+    """Approve compiled CSEP specification unit(s) through the embedded kernel state machine."""
+    try:
+        store = FileProjectStore(workspace)
+        transitions = ExecutionPlanningService(store, workspace).approve_specs(
+            spec_ids, actor=actor, note=note
+        )
+    except RAGForgeError as exc:
+        typer.echo(f"Error ({exc.code}): {exc.message}", err=True)
+        raise typer.Exit(code=1) from exc
+
+    if as_json:
+        typer.echo(json.dumps({"transitions": transitions}, indent=2))
+        return
+    for msg in transitions:
+        console.print(f"  - {msg}")
 
 
 @app.command("ui")

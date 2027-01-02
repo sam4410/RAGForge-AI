@@ -21,6 +21,7 @@ See [docs/progress-tracker.md](docs/progress-tracker.md) for a plain-language lo
 - `RF-010B` FastAPI REST API, loopback-safe `ragforge ui` server, and Next.js 15 / React 19 / TypeScript / Tailwind Web Form UI (`output: "export"` for online & offline local use) — **Completed & Pushed**
 - `RF-010C` Claude Code & Antigravity plugin bundles (Tier 1 core commands/skills/hooks + Tier 2 curated Dec 2026 LangChain v1.x handbook skills, Milestone M4) — **Completed & Pushed**
 - `RF-011` 3 canonical enterprise benchmarks, 9-case negative & security test matrix (`SEC-01`–`SEC-09`), opt-in redacted LangSmith adapter, and `uv build` release packaging (MVP 1 Release Gate) — **Completed & Tagged (`v0.1.0`)**
+- `RF-012` Embedded SpecForge `v1.10.1` CSEP kernel behind `ExecutionKernelPort`, Blueprint-to-RAG-Specs compiler (streaming multi-source connectors, LangChain v1.x constitution, `rag_config.yaml`), DAG waves, `ragforge plan` CLI & contract tests (Phase 2) — **Completed & Pushed**
 
 ## Local Development Setup
 

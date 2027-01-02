@@ -34,6 +34,12 @@ llm = [
   "langchain-openai>=1.8.8,<2.0.0",
   "langchain-google-genai>=4.5.4,<5.0.0",
 ]
+execution = [
+  "specforge>=1.10.1,<2.0.0",
+]
+
+[tool.uv.sources]
+specforge = { git = "https://github.com/sam4410/SpecForge.git", tag = "v1.10.1" }
 
 [project.scripts]
 ragforge = "ragforge.cli.app:main"
@@ -96,3 +102,7 @@ warn_unused_configs = true
 disallow_untyped_defs = true
 files = ["src", "tests"]
 mypy_path = ["src"]
+
+[[tool.mypy.overrides]]
+module = ["specforge", "specforge.*"]
+ignore_missing_imports = true
